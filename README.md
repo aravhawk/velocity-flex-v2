@@ -1,27 +1,22 @@
-# Velocity Flex 2350 v2
+# VELOCITY FLEX
 
-A 43 × 80 mm passive RP2350A data logger on two-layer polyimide flex. The KiCad hardware is routed and checked. **Prototype hold** pending supplier review, lot confirmation, battery qualification and bench tests. See [changes from 2024](NOTES.md).
+VELOCITY FLEX is an RP2350-based flex flight computer for model rockets. The 43 × 80 mm board logs flight data on a two-layer polyimide circuit.
 
-![KiCad perspective render](renders/3d.png)
+**Status** — The design has not yet been validated on a physical prototype.
 
-## Design and manufacturing files
+![KiCad render of VELOCITY FLEX](renders/3d.png)
 
-- [KiCad project](velocity-flex-v2.kicad_pro) · [Schematic PDF](docs/velocity-flex-v2-schematic.pdf) · [Electrical netlist](fab/velocity-flex-v2.net)
-- [Gerber and drill ZIP](fab/velocity-flex-v2-gerbers.zip) · [Separate rear stiffener artwork](fab/velocity-flex-v2-B_FR4_0.60.gbr) · [Mechanical and assembly drawing](fab/assembly.pdf)
-- [Assembly BOM](fab/BOM.csv) · [CPL](fab/CPL.csv) · [Priced BOM including manual RT1](fab/priced.csv) · [Sourcing](docs/sourcing.md) · [Five-unit estimate](docs/quote.md)
-- [Fabrication rules and holds](docs/fabrication.md) · [Footprints](docs/footprints.md) · [Electrical review](docs/electrical.md)
-- [ERC](reports/erc.rpt) · [DRC and parity](reports/drc.rpt) · [Export audit](reports/export.txt)
-- [Top](renders/top.png) · [Bottom](renders/bottom.png) · [Perspective](renders/3d.png). The renders show the unformed FPC before rear stiffeners and harness installation. Some package models are approximate.
+## Open the design
 
-## Rebuild
+Open [velocity-flex-v2.kicad_pro](velocity-flex-v2.kicad_pro) in KiCad 9, then launch the Schematic Editor or PCB Editor. Keep the project directory intact so KiCad can find the local symbols, footprints, and 3D models.
 
-Run with KiCad 9.0.8, its matching Python pcbnew bindings, the KiCad 9 model library and the packages in [requirements.txt](requirements.txt). The project libraries and custom VRML models are local. Set KICAD_CLI and KICAD_PYTHON to executable paths if needed. The default executables are kicad-cli and python3.
+## Repository layout
 
-```bash
-tools/release.sh
-tools/render.sh
-```
+- The root contains the KiCad project, schematic, board, and design rules. Local libraries and models live in `VF.kicad_sym`, `VF.pretty/`, and `models/`.
+- [fab/](fab/) contains the [Gerber archive](fab/velocity-flex-v2-gerbers.zip), stiffener layer, bill of materials, component placement CSV, assembly drawing, and netlist.
+- [docs/](docs/) includes the [schematic PDF](docs/velocity-flex-v2-schematic.pdf), [fabrication notes](docs/fabrication.md), electrical details, and sourcing notes.
+- [tools/](tools/) contains design and export scripts. [reports/](reports/) and [renders/](renders/) contain check results and board images.
 
-The first command rewrites the schematic and layout from [design.json](design.json), [placement](tools/placement.py), [fixed routing](tools/fixed.py), [reviewed routes](tools/routes.txt) and [stitching](tools/stitches.txt). It exports plots only after ERC, netlist comparison and DRC pass. The final audit checks the generated coverlay, via and bend restrictions, BOM counts, placement and archive. Timestamps and KiCad UUIDs can change. Save manual edits separately before regeneration. The sourcing snapshot is offline and time-sensitive.
+## Licenses
 
-The optional land generators are [lands.py](tools/lands.py) and [logger_footprints.py](tools/logger_footprints.py). Regenerating stock-derived lands requires KICAD9_FOOTPRINT_DIR. [models.py](tools/models.py) builds the custom package illustrations. The development [router](tools/router.cpp) reads pad groups from [prepare.py](tools/prepare.py) and writes candidate paths under build. The released routing includes manual corrections and stays separate.
+The hardware design, KiCad files, Gerbers, other fabrication outputs, and documentation use [CERN-OHL-P v2](LICENSE). Scripts and other code use the [MIT License](LICENSE-MIT).
