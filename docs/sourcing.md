@@ -1,48 +1,13 @@
-# VELOCITY FLEX 2350 v2 sourcing
+# DigiKey hand assembly · 14 December 2026
 
-Use Standard PCBA for the [IMU](https://jlcpcb.com/partdetail/C1864162), [barometer](https://jlcpcb.com/partdetail/C5362283) and radio. The [assembly BOM](../fab/BOM.csv) covers 104 placements in 40 groups. All 40 showed enough stock for five builds before attrition. Confirm A4 silicon before accepting U1. The [priced list](../fab/priced.csv) includes RT1 as a separate manual item.
+**Parts estimate in USD** — $40.71 for one board, $179.80 for five ($35.96 each). Each board takes 77 components from 26 order lines. J1, J2 and J3 are etched contacts. Excludes freight, tariffs, tax, spares, bare flex, stencil, fixture, cell, wiring and labour.
 
-## Material estimates in USD
+[Order lines](../fab/BOM.csv) include quantities for one and five boards. [Prices and stock](../fab/priced.csv) list the single-piece price, the applicable unit and extended prices for each build, stock snapshots, review date and source links. Prices use the highest published break reached by each combined SKU quantity. Totals are rounded after summing. [Placement coordinates](../fab/CPL.csv) use the lower-left corner, millimetres right/up and counterclockwise rotation from the KiCad land pattern. Refer to [assembly page 2](../fab/assembly.pdf) for orientation.
 
-| Build | Board components | Remote NTC | Total | Per logger |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 35.3554 | 0.0935 | 35.4489 | 35.4489 |
-| 5 | 174.5550 | 0.4675 | 175.0225 | 35.0045 |
+**Stock is provisional.** Direct product-page fetches returned an access challenge. Public web search provided indexed DigiKey US pages roughly three weeks to three months old. Each selected snapshot covers five units before attrition. These are not real-time inventory counts. Reconfirm prices, lot and stock before purchasing. No API, cart, submission or reservation was used.
 
-Prices use the published tier for the combined quantity of each part, including ten switches and twenty LEDs for five units. They exclude PCB fabrication, assembly, setup, inspection, attrition, purchase minimums, freight, duties, tax and accessories such as batteries and wiring. A checkout quote could differ substantially.
-
-## Inventory and exceptions
-
-Public JLCPCB pages checked 2026-12-14 UTC. The priced list gives the retrieval time and links for each part. JLC stock is the page's `overseasStockCount`. Presale is `canPresaleNumber`, a separate field that must not be added to stock. Neither guarantees allocation. These figures describe the assembly library, not LCSC retail inventory. Direct LCSC requests returned HTTP 403. C numbers come from the JLC listings. C99-series assembly records do not establish retail availability.
-
-| Ref | JLCPCB finding | Price used and action |
-| --- | --- | --- |
-| U1 | [C42411118](https://jlcpcb.com/partdetail/C42411118) has 7,178 RP2350A with unspecified stepping. The [A4 assembly record](https://jlcpcb.com/partdetail/JLCPCBAssembly-RP2350AA4/C9900206085) has zero. | $1.3137 at JLC. Confirm A4 against incoming lot. |
-| U2 | [TPS63021](https://jlcpcb.com/partdetail/C202140) showed zero. [TPS63020](https://jlcpcb.com/partdetail/C15483) showed 14,826. | $0.9787. Adjustable version with R47 and R48 per TI table 3. |
-| U4 | [N4X](https://jlcpcb.com/partdetail/C9900263492) showed zero. [N4](https://jlcpcb.com/partdetail/C2838502) showed 20,986. | $3.1207. Same antenna and pinout, older NRND module. Re-evaluate for volume builds. |
-| RT1 | [C5346323](https://jlcpcb.com/partdetail/C5346323) has zero. | [C394020](https://jlcpcb.com/partdetail/C394020) MF52B 103F3435-100 has 8,907. $0.0935 each. Install separately and qualify the thermal response and cutoff window with the selected cell. |
-
-RT1 is a leaded 10 kΩ 3435 K NTC. The assembly library price is a budget allowance for off-board sourcing. Confirm loose-part availability and the complete resistance curve before purchase. No stock reserved.
-
-- [D1](https://jlcpcb.com/partdetail/C7519) and [L1](https://jlcpcb.com/partdetail/C42411119) showed 4,493 and 1,267 stock respectively but zero presale. Confirm availability at assembly. [LED1–4](https://jlcpcb.com/partdetail/C5354746) had 73 against 20 required for five.
-- [J1](https://jlcpcb.com/partdetail/C3197815) is marked SMT with a Plugin package. Confirm solder coverage of its four through-hole shield tabs. [J3](https://jlcpcb.com/partdetail/C448647) uses Samtec's -K-TR pick pad and tape/reel option on the specified header.
-- The [Basic flash](https://jlcpcb.com/partdetail/C97521) matches W25Q128JVSIQ in the 208 mil body. Overall, 15 Basic groups cover 68 placements. The other 25 groups have Extended listings.
-
-## Passive alternates
-
-The priced list pairs every design MPN with the selected catalog MPN. The assembly BOM uses the selected part. The design file remains unchanged. Resistor alternates are UNI-ROYAL 0402, 1%, 62.5 mW, 50 V, ±100 ppm/°C at the stated resistance. R25 and R26 retain their exact Yageo MPNs.
-
-| Capacitor group | Selected part | Rating |
-| --- | --- | --- |
-| C1 | [CL10A475KO8NNNC](https://jlcpcb.com/partdetail/C19666) | 0603, 4.7 µF, 16 V X5R ±10% |
-| All 100 nF | [CL05B104KO5NNNC](https://jlcpcb.com/partdetail/C1525) | 0402, 16 V X7R ±10% |
-| C3, C4 | [0402CG150J500NT](https://jlcpcb.com/partdetail/C1548) | 0402, 15 pF, 50 V C0G ±5% |
-| All 10 µF | [CL21A106KAYNNNE](https://jlcpcb.com/partdetail/C15850) | 0805, 25 V X5R ±10% |
-| All 22 µF | [CL21A226MAQNNNE](https://jlcpcb.com/partdetail/C45783) | 0805, 25 V X5R ±20% |
-| C28 | [CL10A105KB8NNNC](https://jlcpcb.com/partdetail/C15849) | 0603, 1 µF, 50 V X5R ±10% |
-
-C6, C7, C9 and C10 retain the specified 0402 4.7 µF part. The alternates preserve nominal value, package, dielectric and tolerance with equal or higher voltage ratings. Check effective capacitance under DC bias and available height before release.
-
-## Reproduction
-
-Run `python tools/bom.py` from the project root. It reads [design.json](../design.json) and the [dated catalog snapshot](../tools/sourcing.csv) offline. Refresh the snapshot before repricing. The [JLCPCB BOM guide](https://jlcpcb.com/help/article/how-to-generate-the-bom-and-centroid-file-from-kicad) describes the import columns. No upload or assembly validation was performed.
+- U2 moved from the adjustable TPS63020, whose listings conflicted on availability, to the [fixed 3.3 V TPS63021DSJT](https://www.digikey.com/en/products/detail/texas-instruments/TPS63021DSJT/2353762). FB senses C31 directly. R47/R48 were removed.
+- The LSM6DSO32TR and PMV16XNR listings showed zero. U5 uses [LSM6DSO32XTR](https://www.digikey.com/en/products/detail/stmicroelectronics/LSM6DSO32XTR/14291421) and Q2 uses [FDN028N20](https://www.digikey.com/en/products/detail/onsemi/FDN028N20/7356045). Verify firmware against the X device and VBUS detection on hardware.
+- U1 specifies A4. U3 is the tape variant of the same 16 MB SOIC flash. U4 is the N4X radio. L2 uses [XEL4020-152MEC](https://www.digikey.com/en/products/detail/coilcraft/XEL4020-152MEC/21381402) in place of the unconfirmed XFL listing. DigiKey Marketplace lists separate Coilcraft shipping of $10, excluded above.
+- The [BMP581 product page](https://www.digikey.com/en/products/detail/bosch-sensortec/BMP581/16036134) had an older out-of-stock snapshot at $3.35 for one and $2.988 each at five. The more recent [DigiKey sensor listing](https://www.digikey.com/en/products/filter/pressure-sensors-transducers/512?s=N4IgjCBcoLQBxVAYygMwIYBsDOBTANCAPZQDaIcATAgLoC%2BDQA) showed 54,674 at $3.55 each. The estimate uses that price at both quantities because the updated five-piece break was unavailable.
+- R37–39 and the 4.7, 10 and 22 µF banks use alternate same-size parts. Check capacitance under actual bias before release. The [active](../tools/dk_active.csv) and [passive](../tools/dk_passives.csv) tables preserve the original MPN, substitutions, price tiers and source notes.

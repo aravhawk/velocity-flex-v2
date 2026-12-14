@@ -1,4 +1,4 @@
-"""Build the JLCPCB BOM and cost breakdown offline from the dated sourcing snapshot."""
+"""Generate exact-quantity USD estimates from public DigiKey product page snapshots."""
 
 import csv
 import json
@@ -6,107 +6,68 @@ from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-FAB = ROOT / "fab"
-NOTES = {
-    "U1": "Require supplier confirmation of A4 stepping",
-    "J1": "Verify shell tabs and solder process with assembler",
-    "J3": "Pick pad and tape/reel suffix",
-    "RT1": "Manual remote sensor. Qualify TS thresholds on actual pack.",
-}
+rows = {}
+for source in sorted(Path("tools").glob("dk_*.csv")):
+    with source.open() as f:
+        for row in csv.DictReader(f):
+            assert row["mpn"] not in rows and row["url"].startswith(
+                "https://www.digikey.com/en/products/detail/"
+            )
+            rows[row["mpn"]] = row
 
-
-def price(tiers, qty):
-    breaks = [item.split("=") for item in tiers.split()]
-    return max((int(n), Decimal(p)) for n, p in breaks if int(n) <= qty)[1]
-
-
-def build():
-    design = json.loads((ROOT / "design.json").read_text())
-    groups = defaultdict(list)
-    for ref, part in design.items():
-        if not ref.startswith("#"):
-            groups[part["mpn"]].append(ref)
-    with (ROOT / "tools/sourcing.csv").open() as file:
-        sources = list(csv.DictReader(file))
-    assert len(sources) == len(groups)
-    assert {row["design_mpn"] for row in sources} == set(groups)
-    bom = [["Comment", "Designator", "Footprint", "LCSC Part #"]]
-    priced = [
-        [
-            "Designator",
-            "Qty",
-            "Value",
-            "Design MPN",
-            "Listed MPN",
-            "Package",
-            "JLCPCB Part #",
-            "Library",
-            "PCBA",
-            "JLC stock",
-            "JLC presale",
-            "JLC checked UTC",
+design = json.loads(Path("design.json").read_text())
+groups = defaultdict(list)
+for ref, part in design.items():
+    if not part["mpn"].startswith("PCB-"):
+        groups[part["mpn"]].append(ref)
+assert set(rows) == set(groups)
+totals = [Decimal(0), Decimal(0)]
+with (
+    open("fab/BOM.csv", "w", newline="") as simple,
+    open("fab/priced.csv", "w", newline="") as priced,
+):
+    bom = csv.writer(simple, lineterminator="\n")
+    detail = csv.writer(priced, lineterminator="\n")
+    headers = [
+        "DigiKey Part Number",
+        "Manufacturer Part Number",
+        "Value",
+        "Designator",
+        "Qty",
+        "Qty 5 boards",
+    ]
+    bom.writerow(headers)
+    detail.writerow(
+        headers
+        + [
+            "USD qty 1",
             "Unit USD 1 board",
             "Line USD 1 board",
             "Unit USD 5 boards",
             "Line USD 5 boards",
-            "Note",
-            "JLC URL",
-            "Price URL",
+            "Stock snapshot",
+            "Reviewed",
+            "DigiKey product page",
+            "Source notes",
         ]
-    ]
-    totals = defaultdict(Decimal)
-    for row in sources:
-        mpn = row["design_mpn"]
-        refs = groups[mpn]
-        ref = refs[0]
-        qty = len(refs)
-        names = ",".join(refs)
-        listed = row["listed_mpn"]
-        values = " / ".join(dict.fromkeys(design[r]["value"] for r in refs))
-        note = NOTES.get(ref, "")
-        if listed != mpn and not note:
-            assert ref.startswith(("R", "C"))
-            note = "Same-package passive alternate"
-        if ref != "RT1":
-            bom.append([listed, names, row["package"], row["code"]])
-        tiers, link = row["tiers_usd"], row["url"]
-        costs = []
-        for boards in (1, 5):
-            count = qty * boards
-            unit = price(tiers, count)
-            costs.extend([unit, unit * count])
-            totals[boards, ref == "RT1"] += unit * count
-        priced.append(
-            [
-                names,
-                qty,
-                values,
-                mpn,
-                listed,
-                row["package"],
-                row["code"],
-                row["library"],
-                row["pcba"],
-                row["stock"],
-                row["presale"],
-                row["checked_utc"],
-                *costs,
-                note,
-                row["url"],
-                link,
-            ]
+    )
+    for mpn, refs in groups.items():
+        row = rows[mpn]
+        q = len(refs)
+        assert int(row["stock"]) >= q * 5
+        tiers = {
+            int(k): Decimal(v) for k, v in (s.split("=") for s in row["tiers"].split())
+        }
+        base = [row["digikey"], mpn, design[refs[0]]["value"], ",".join(refs), q, q * 5]
+        bom.writerow(base)
+        prices = [tiers[1]]
+        for i, count in enumerate((q, q * 5)):
+            price = tiers[max(k for k in tiers if k <= count)]
+            totals[i] += count * price
+            prices.extend([price, count * price])
+        detail.writerow(
+            base + prices + [row[k] for k in ("stock", "checked", "url", "notes")]
         )
-    for name, rows in (("BOM.csv", bom), ("priced.csv", priced)):
-        with (FAB / name).open("w", newline="") as file:
-            csv.writer(file).writerows(rows)
-    for n in (1, 5):
-        board, remote = totals[n, False], totals[n, True]
-        print(
-            f"{n} board(s): ${board:.4f} fitted + ${remote:.4f} remote = "
-            f"${board + remote:.4f} (${(board + remote) / n:.4f} each)"
-        )
-
-
-if __name__ == "__main__":
-    build()
+print(
+    f"{len(groups)} lines, {sum(map(len, groups.values()))} placements. USD {totals[0]} for one, {totals[1]} for five, {totals[1] / 5} each at five."
+)

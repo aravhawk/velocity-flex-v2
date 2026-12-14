@@ -22,43 +22,32 @@ def draw(k, b, xy, vec, mm, shape, outline):
         s.SetWidth(0)
         b.Add(s)
 
-    text(1.05, 3.75, "BOOT", angle=90)
-    text(23, 36.1, "RUN")
-    text(26, 6.45, "10k NTC")
-    text(33.9, 10.55, "BAT+")
-    text(38.1, 10.55, "BAT-")
-    text(39.7, 21.4, "ON")
-    text(40.35, 8.7, "OFF")
-    text(16.45, 1.0, "USB")
-    text(4.2, 27.05, "IMU")
-    text(3.05, 30.25, "P")
-    text(10.25, 36.4, "CUSTOM SWD")
-    text(7.7, 46.35, "3V3")
-    text(15.8, 41.8, "VTREF", angle=90)
-    for j in range(4):
-        y = 37.6 + 2.85 * j
-        text(18.0, y, str(j + 1))
-        shape([(22.36, y - 0.68), (22.36, y + 0.68)], k.F_SilkS, 0.16)
+    outline(0.3, 0.3, 17.7, 40.4, 1.2, k.User_1)
+    outline(26.5, 0.3, 16.2, 34.05, 0.85, k.User_1)
+    for x in (18, 22.25, 26.5):
+        shape([(x, 0), (x, 41)], k.User_2, 0.08)
+    text(21, 20.5, "STATIC BEND   R3 MIN", 1, 0.85, 90, k.User_2)
+    text(34.5, 38, "ANTENNA   NO COPPER", 1, 0.75, 0, k.User_2)
+    # Visible pin-one markers on the supported lands.
     for x, y in [
-        (12.1, 17.85),
-        (6.1, 16.15),
-        (17.1, 12.65),
-        (14.25, 28.1),
-        (27.2, 21.15),
-        (14.6, 11.5),
-        (30, 30.3),
-        (21.45, 9.9),
+        (5.45, 16.3),
+        (1.18, 11.25),
+        (8.05, 8.9),
+        (12.45, 5),
+        (7, 26.65),
+        (10.44, 10.45),
+        (32.65, 5.25),
     ]:
-        mark(x, y, 0.19)
-    text(6.9, 65.4, "VELOCITY", 1.38, 0.82)
-    text(6.9, 67.9, "FLEX 2350", 1.32, 0.82)
-    text(6.9, 70.45, "REV 02")
-    text(36.45, 61.75, "JRLS")
-    text(37.5, 67.75, "RF")
-    text(37.5, 70, "KEEP CLEAR", 1, 0.71)
-    outline(0.5, 0.5, 42, 48.5, 1.5, k.User_1)
-    outline(0.5, 59, 42, 14.35, 0.8, k.User_1)
-    for y in [48, 49, 54, 59, 60, 73.4]:
-        shape([(0, y), (43, y)], k.User_2, 0.1)
-    text(21.5, 54, "STATIC BEND   R5 MIN", 1, 0.85, 0, k.User_2)
-    text(21.5, 76.5, "ANTENNA   NO COPPER", 1, 0.85, 0, k.User_2)
+        mark(x, y, 0.18)
+    for x, sign in [(37.95, "+"), (40.95, "-")]:
+        text(x, 4.65, sign, 1.25, 1)
+    text(39.45, 6.05, "1S", 1)
+    for i, tag in enumerate(("G", "+", "-", "V")):
+        text(6.95 + 1.8 * i, 3.65, tag)
+    for i, tag in enumerate("VOICDBGRP"):
+        text(2.6 + 1.6 * i, 37.82, tag, 1, 0.70)
+    for x in (6.9, 9.65, 12.4, 15.15):
+        shape([(x - 0.65, 34.9), (x + 0.65, 34.9)], k.F_SilkS, 0.17)
+    text(39.8, 15.0, "VF2350", 1.12, 0.79, 90)
+    text(41.35, 15, "REV 3", 1, 0.82, 90)
+    text(28.35, 14.4, "JRLS", 1, 0.8, 90)

@@ -1,8 +1,9 @@
 """Increase copper width where neighbouring copper and coverlay allow it."""
 
-from shapely.geometry import LineString, Point, box
-from shapely import STRtree
 from math import floor
+
+from shapely import STRtree
+from shapely.geometry import LineString, Point, box
 
 
 def expand(routes, fixed, pads):
@@ -31,7 +32,6 @@ def expand(routes, fixed, pads):
         maxw = {
             "VBUS": 0.5,
             "VBAT": 0.40,
-            "SYS": 0.45,
             "GND": 0.35,
             "1V1": 0.32,
             "3V3": 0.32,
@@ -51,7 +51,13 @@ def fillets(routes, pads):
     objects = []
     for r, n, x, y, w, h, z in pads:
         objects.append(
-            (n, 2 if z else 0, box(x - w / 2, y - h / 2, x + w / 2, y + h / 2), 0.22, r)
+            (
+                n,
+                2 if z else 0,
+                box(x - w / 2, y - h / 2, x + w / 2, y + h / 2),
+                0.252,
+                r,
+            )
         )
     for n, z, x, y, u, v, w in routes:
         g = Point(x, y) if z == 2 else LineString([(x, y), (u, v)])

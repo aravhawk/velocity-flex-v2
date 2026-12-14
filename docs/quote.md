@@ -1,23 +1,22 @@
-# Budget for five units
+# JLCPCB quote sheet · five bare flex boards
 
-USD, checked 14 December 2026 UTC. Prices exclude delivery, taxes, battery, harness, enclosure, firmware, test labour, attrition and minimum purchase quantities. No files were uploaded and no order was placed.
+Use the [public flex quote form](https://cart.jlcpcb.com/quote) with the following settings. This is a quote specification. No file was submitted and no price or lead time is guaranteed.
 
-**Five bare boards — $87.08 displayed, 4–5 days indicated for standard fabrication.** The [public calculator](https://cart.jlcpcb.com/quote) was set to five individual 43 × 80 mm two-layer Flex boards, 50 µm core, 0.19 mm nominal, yellow coverlay, white legend, 0.5 oz ED copper, ENIG 2 µin, 0.60 mm FR4 stiffener and flying probe. The visible base, engineering, finish, gold and stiffener amounts added to $70.48. The displayed web price was $16.60 higher, matching the listed expedite increment. The breakdown did not establish whether it was applied. Budget the higher figure and verify timing, via tier and final DFM charges on quotation.
+| Field | Selection |
+| --- | --- |
+| Service | Flex PCB, one design, 5 individual units, no JLC assembly |
+| Finished outline | 43.00 × 41.00 mm, R1.50 corners, laser cut. Single PCB, no customer panel or breakaway rails. |
+| Stack | Two 18 µm copper layers (0.5 oz), 50 µm polyimide core. Nominal 0.19 mm finished flex. Request high-ductility rolled annealed copper if available and confirm R3 static suitability. |
+| Coverlay and finish | Yellow PI on both faces, 25 µm film plus 25 µm adhesive each. White top legend, ENIG 2 µin, no shield film. |
+| Routing | 0.10/0.10 mm minimum trace/space. Copper to outline ≥0.30 mm. Plated vias only, 0.20/0.45 and 0.30/0.60 mm drill/land. Minimum radial ring 0.125 mm. Cover both sides. Confirm small-drill cost tier. |
+| ST1 | Bottom 0.40 mm FR4. X 0.30–18.00, Y 0.30–40.70, R1.20. |
+| ST2 | Bottom 0.40 mm FR4. X 26.50–42.70, Y 0.30–34.35, R0.85. |
+| Exclusions | No stiffener, vias, components or copper fill at X 18–26.50. No host copper or backing at X ≥26.50 and Y ≥34.45. |
+| Test | Flying probe electrical test. Request review of grouped openings, registration, coverlay over vias and stiffener bond. |
+| Stencil | For hand placement and reflow, request **one non-framework (frameless) top stencil**, laser-cut stainless, 0.10 mm, single-up. No bottom stencil. Quote separately from bare flex. |
 
-**Five assembled boards — approximately $439 total, or $88 each.** Flex PCBA required a Gerber upload for the final price. This estimate combines the calculator, the [published Standard PCBA rates](https://jlcpcb.com/help/article/pcb-assembly-price) and [dated stock and prices](sourcing.md). The calculator requested rails on four edges, one panel side of 79, 119 or 240 mm and the other at least 70 mm. A 79 × 90 mm individual-board quote under the same settings approximates the material area of a one-up panel with 18 mm side rails and 5 mm end rails. JLC lists at least four days for Standard assembly. Panel cost, fixture design, exact solder count, inspection count and final lead time remain unconfirmed.
+Coordinates are millimetres looking at the component side from the upper left, X right and Y down. Supply the [Gerber and drill archive](../fab/velocity-flex-v2-gerbers.zip), [separate rear stiffener layer](../fab/velocity-flex-v2-B_FR4_0.40.gbr) and [mechanical drawing](../fab/assembly.pdf) together when requesting a quote. Select FR4 explicitly. The rear drawing is registered to the copper in top view. Dark means material.
 
-| Item for five | Assumption | USD |
-| --- | --- | ---: |
-| Flex fabrication with rails | 79 × 90 mm area proxy | 91.03 |
-| Parts | 520 fitted items plus five loose NTCs | 175.02 |
-| Standard setup and stencil | One side, one design | 33.77 |
-| Feeders | 40 groups × 1.53 | 61.20 |
-| Placement | Approx. 423 joints × 5 × 0.0016 | 3.38 |
-| X-ray | Six hidden-pad devices per board × 5 × 0.82 | 24.60 |
-| Flex fixtures | Published 1–29 piece tier, two fixtures | 49.25 |
-| Packing and placement confirmation | 0.51 + 0.45 | 0.96 |
-| **Estimated total** | Rounded once using unrounded component and placement amounts | **439.22** |
+The single-board paste Gerber omits J1–J3. Use an alignment carrier that supports the two rear plates and the intervening strip during printing and reflow. QFN, LGA and module underside joints need paste transfer and reflow. A soldering iron alone cannot reach them. Inspect hidden joints before use. If panel delivery becomes necessary, agree on rails, tab locations away from the hinge, fiducials and matching stencil artwork first.
 
-The estimate allows for the loose NTC itself. Pack attachment, any manual USB shield work, tooling storage and supplier adjustments are extra. The [assembly capability page](https://jlcpcb.com/capabilities/pcb-assembly-capabilities) and price table differ on fixture price. The table's batch fee is used here. This is a Standard-only estimate. The price comparison handling fee applies when both assembly services are offered.
-
-**Eligibility remains open.** The anonymous calculator did not allow the aerospace selection. Its default category produced a budgeting figure only. Confirm whether JLC accepts this passive model-rocket application and which category applies before submitting any files.
+See [JLC flex capabilities](https://jlcpcb.com/capabilities/flex-pcb-capabilities/), [stencil ordering](https://jlcpcb.com/help/article/how-to-order-a-stencil) and [manufacturing checks](fabrication.md).

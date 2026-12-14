@@ -1,26 +1,49 @@
 """CPL, rear stiffener artwork and dimensioned assembly drawings, in mm."""
 
 import csv
-from pathlib import Path
 from collections import defaultdict
-from reportlab.pdfgen.canvas import Canvas
-from reportlab.lib.colors import HexColor
-from shapely.geometry import box, Point, LineString
+from math import cos, radians, sin
+from pathlib import Path
+
+from fit import Board, section
 from placement import positions
+from reportlab.lib.colors import HexColor
+from reportlab.pdfgen.canvas import Canvas
+from shapely.geometry import box
 
 fab = Path("fab")
+with open("fab/BOM.csv") as src:
+    lookup = {
+        r: (row["DigiKey Part Number"], row["Manufacturer Part Number"])
+        for row in csv.DictReader(src)
+        for r in row["Designator"].split(",")
+    }
 with open("build/pos.csv") as src, (fab / "CPL.csv").open("w", newline="") as dst:
-    writer = csv.writer(dst)
-    writer.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+    writer = csv.writer(dst, lineterminator="\n")
+    writer.writerow(
+        [
+            "Designator",
+            "Mid X",
+            "Mid Y",
+            "Layer",
+            "Rotation",
+            "DigiKey Part Number",
+            "Manufacturer Part Number",
+        ]
+    )
     for row in csv.DictReader(src):
         ref = row["Ref"]
-        assert row["Side"] == "top" and ref != "RT1"
+        assert row["Side"] == "top"
         x, y = float(row["PosX"]), float(row["PosY"])
-        if ref == "J2":
-            assert float(row["Rot"]) == 0
-            y += 1.75  # pickup centre of housing
         writer.writerow(
-            [ref, f"{x:.4f}", f"{y:.4f}", "Top", int(float(row["Rot"])) % 360]
+            [
+                ref,
+                f"{x:.4f}",
+                f"{y:.4f}",
+                "Top",
+                int(float(row["Rot"])) % 360,
+                *lookup[ref],
+            ]
         )
 
 
@@ -29,36 +52,25 @@ def rounded(x, y, u, v, r):
 
 
 # Top view, origin at upper left. Convert once to lower left for the plot.
-plates = [rounded(0.5, 0.5, 42.5, 49, 1.5), rounded(0.5, 59, 42.5, 73.35, 0.8)]
-reliefs = []
+plates = [rounded(0.30, 0.30, 18, 40.7, 1.2), rounded(26.5, 0.30, 42.7, 34.35, 0.85)]
 pads = defaultdict(list)
 for line in open("build/pads"):
     key, net, *dims = line.split()
     ref, pin = key.split(".")
     x, y, w, h, bottom = map(float, dims)
     pads[ref].append((pin, x, y, w, h))
-    if ref == "J1" and bottom:
-        if pin == "_":
-            reliefs.append(
-                Point(x, y).buffer(0.46)
-                if w == h
-                else LineString([(x - 0.1, y), (x + 0.1, y)]).buffer(0.46)
-            )
-        else:
-            reliefs.append(rounded(x - 0.875, y - 0.75, x + 0.875, y + 0.75, 0.20))
-assert len(reliefs) == 6 and all(plates[0].contains(p) for p in reliefs)
-with (fab / "velocity-flex-v2-B_FR4_0.60.gbr").open("w") as out:
+with (fab / "velocity-flex-v2-B_FR4_0.40.gbr").open("w") as out:
     print(
-        "G04 BACK FR4 STIFFENERS 0.60mm TOP VIEW - DARK IS MATERIAL*\n%FSLAX46Y46*%\n%MOMM*%\nG01*",
+        "G04 BACK FR4 STIFFENERS 0.40mm TOP VIEW - DARK IS MATERIAL*\n%FSLAX46Y46*%\n%MOMM*%\nG01*",
         file=out,
     )
-    for polarity, polygons in [("D", plates), ("C", reliefs)]:
+    for polarity, polygons in [("D", plates)]:
         print(f"%LP{polarity}*%", file=out)
         for p in polygons:
             print("G36*", file=out)
             for i, (x, y) in enumerate(p.exterior.coords):
                 print(
-                    f"X{round(x * 1e6)}Y{round((80 - y) * 1e6)}D0{1 if i else 2}*",
+                    f"X{round(x * 1e6)}Y{round((41 - y) * 1e6)}D0{1 if i else 2}*",
                     file=out,
                 )
             print("G37*", file=out)
@@ -77,11 +89,11 @@ def text(x, y, s, sz=10, color=ink, bold=False, center=False):
 
 
 def px(x):
-    return 45 + x * 8.5
+    return 60.5 + x * 13
 
 
 def py(y):
-    return 759 - y * 8.5
+    return 772 - y * 13
 
 
 def polygon(p, color, stroke=ink):
@@ -95,132 +107,95 @@ def polygon(p, color, stroke=ink):
     c.drawPath(q, fill=1, stroke=1)
 
 
-def item(top, title, *lines):
-    text(435, top, title, 11, blue, True)
-    for i, s in enumerate(lines):
-        text(435, top - 16 - 13 * i, s, 9)
+def item(x, top, title, *lines):
+    text(x, top, title, 11, blue, True)
+    for i, line in enumerate(lines):
+        text(x, top - 16 - i * 13, line, 9.5)
 
 
-for page in (1, 2):
+for page, title in enumerate(("Reinforcement and forming", "Component placement"), 1):
     text(
-        45, 836, "JRLS.SPACE    /    VELOCITY FLEX 2350    /    REV 02", 10, blue, True
+        42, 838, "JRLS.SPACE    /    VELOCITY FLEX 2350    /    REV 03", 10, blue, True
     )
-    text(
-        45,
-        800,
-        "Reinforcement and bend limits" if page == 1 else "Top assembly and polarity",
-        23,
-        ink,
-        True,
+    text(636, 838, f"{page}   /   3", 10, blue, True, True)
+    text(42, 800, title, 21, ink, True)
+    text(420, 801, "43 x 41 mm    /    TOP VIEW    /    SCALE 4.59 : 1", 9, ink, True)
+    polygon(rounded(0, 0, 43, 41, 1.5), amber)
+    polygon(box(18, 0, 26.5, 41), "#fae5a3", "#b39341")
+    polygon(
+        box(26.5, 34.45, 43, 41).intersection(rounded(0, 0, 43, 41, 1.5)),
+        "#f9d5c9",
+        "#e1aa93",
     )
-    text(
-        45,
-        779,
-        "Top view   /   All dimensions in mm   /   Diagram origin at upper left   /   Do not scale",
-        10,
-    )
-    text(
-        45,
-        39,
-        "PROTOTYPE     /     Supplier review and electrical verification required",
-        10,
-        red,
-        True,
-    )
-    text(611, 39, f"0{page} / 02", 10)
-    polygon(rounded(0, 0, 43, 80, 2), amber)
-    polygon(box(0.1, 49, 42.9, 59), "#fff9e7", "#ddb36b")
-    polygon(rounded(0.1, 73.4, 42.9, 79.9, 0.6), "#ffdfd5", "#df8665")
-    c.setDash(5, 4)
-    c.line(px(0), py(54), px(43), py(54))
+    for plate in plates:
+        polygon(plate, "#e4f3ef", blue)
+    c.setDash(3, 3)
+    c.setStrokeColor(HexColor("#ac8538"))
+    c.line(px(22.25), py(0), px(22.25), py(41))
     c.setDash()
-    text(px(21.5), py(53), "STATIC BEND    /    R 5 MIN", 10, ink, True, True)
+    c.saveState()
+    c.translate(px(21.3), py(20.5))
+    c.rotate(90)
+    text(0, 0, "8.50 mm    /    FORM ONCE    /    INSIDE R 3 MIN", 10, ink, True, True)
+    c.restoreState()
     if page == 1:
+        for x, y, lab, dim in [
+            (9.15, 19, "ST1", "17.70 x 40.40    R1.20"),
+            (34.6, 16, "ST2", "16.20 x 34.05    R0.85"),
+        ]:
+            text(px(x), py(y), lab, 19, blue, True, True)
+            text(px(x), py(y) - 22, dim, 11, ink, True, True)
+            text(px(x), py(y) - 39, "FR4   /   0.40 mm rear", 10, ink, False, True)
         text(
-            px(21.5),
-            py(78),
-            "ANTENNA    /    NO HOST COPPER OR STIFFENER",
-            9,
-            red,
-            True,
-            True,
-        )
-    if page == 1:
-        for p in plates:
-            polygon(p, "#cce8e2", blue)
-        for p in reliefs:
-            polygon(p, "#ffffff", red)
-        for y, s in [(23, "ST1     42.00 x 48.50"), (66, "ST2     42.00 x 14.35")]:
-            text(px(21.5), py(y), s, 15, blue, True, True)
-            text(px(21.5), py(y + 2.4), "REAR FR4    /    0.60", 10, blue, True, True)
-        item(
-            745,
-            "01    Outline",
-            "43.00 x 80.00 with R2 corners.",
-            "X increases right and Y down here.",
-            "CAM uses lower left, Y upward.",
-            "View all layers through the top.",
+            px(34.55), py(37.65), "ANTENNA    /    NO HOST COPPER", 10, red, True, True
         )
         item(
-            655,
-            "02    Rear FR4",
-            "ST1 spans X 0.50 to 42.50,",
-            "Y 0.50 to 49.00, R1.50.",
-            "ST2 spans X 0.50 to 42.50,",
-            "Y 59.00 to 73.35, R0.80.",
-            "Use the separate B_FR4 Gerber.",
-            "Dark fill denotes material.",
+            42,
+            207,
+            "Stiffeners from top left, X right and Y down",
+            "ST1   X 0.30 to 18.00      Y 0.30 to 40.70",
+            "ST2   X 26.50 to 42.70    Y 0.30 to 34.35",
+            "Apply dark regions to back without mirroring artwork.",
+            "No stiffener under antenna. Outline corners R1.50.",
         )
         item(
-            535,
-            "03    J1 reliefs in ST1",
-            "Four 1.75 x 1.50 openings, R0.20.",
-            "Centres at X 14.05 and 18.85,",
-            "Y 2.10 and 6.40. At Y 4.25,",
-            "use a 0.92 round at X 12.70 and",
-            "1.12 x 0.92 obround at X 20.20.",
-            "Verify stake access after bonding.",
+            350,
+            207,
+            "Layer build",
+            "Two layers of 18 um Cu on a 50 um PI core.",
+            "Both faces use 25 um yellow PI and 25 um adhesive.",
+            "Nominal 0.19 mm flex. ENIG, white top legend.",
+            "Review grouped openings and fully covered vias.",
         )
         item(
-            415,
-            "04    Construction",
-            "Yellow PI / white top legend / ENIG.",
-            "18 um Cu on each side of 50 um PI.",
-            "Coverlay 25 um PI + 25 um adhesive",
-            "on both sides. Nominal flex 0.19.",
-            "Allow for bond thickness at J1.",
+            42,
+            112,
+            "Forming limits",
+            "X 18.00 to 26.50 is the unsupported strip.",
+            "Keep the parts facing inward and both islands flat.",
+            "Qualify the R3 bend and edge transitions on a coupon.",
+            "Keep the antenna tail flat and free from metal.",
         )
         item(
-            305,
-            "05    Form once and secure",
-            "Axis at Y 54. Bend only at Y 50 to 58.",
-            "No lands or holes from Y 48 to 60.",
-            "Keep both islands flat and supported.",
-            "Avoid creasing the antenna tail.",
-        )
-        item(
-            206,
-            "06    Assembly review",
-            "Confirm grouped coverlay, tented vias,",
-            "USB slot plating, reinforcement and",
-            "fixture. Check the ST2 edge beside",
-            "the last module lands. No metal or",
-            "shield film at the antenna.",
+            350,
+            112,
+            "Fabrication checks",
+            "Confirm the 0.20 mm drill and 0.45 mm via land.",
+            "Check ST2 registration against the last radio lands.",
+            "Provide electrical test. No slots or component holes.",
+            "See docs/fit.md before forming. Do not scale prints.",
         )
     else:
         for ref, lands in pads.items():
             x, y, *angle = positions[ref]
-            if ref == "J2":
-                y -= 1.75
             left = min(a - w / 2 for _, a, b, w, h in lands)
             right = max(a + w / 2 for _, a, b, w, h in lands)
             top = min(b - h / 2 for _, a, b, w, h in lands)
             low = max(b + h / 2 for _, a, b, w, h in lands)
             if ref == "U4":
-                low = 78.8
-                text(px(7), py(77), "RF CLEAR", 9, red, True, True)
-            if ref == "BZ1":
-                top, low = 34.5, 46.5
+                text(px(34.1), py(37.4), "ANTENNA", 10, red, True, True)
+                low = 34.15
+                y = 29.5
             polygon(
                 box(left - 0.06, top - 0.06, right + 0.06, low + 0.06),
                 "#ffffff",
@@ -232,64 +207,148 @@ for page in (1, 2):
                     "#c8dfdf",
                     "#a3c2c3",
                 )
-            font = 6 if ref.startswith(("R", "C", "LED")) else 8
+            font = 6.1 if ref.startswith(("R", "C", "LED")) else 8
             text(px(x), py(y) - font * 0.32, ref, font, ink, True, True)
-            if not ref.startswith(("R", "C")) or ref == "RT1":
+            if not ref.startswith(("R", "C")):
                 for pin, a, b, w, h in lands:
                     if pin in ("1", "A1"):
                         c.setFillColor(HexColor(red))
                         c.circle(px(a), py(b), 1.65, fill=1, stroke=0)
         item(
-            744,
-            "01    Read the marks",
-            "Red dot marks pad 1 or A1.",
-            "Pad boxes are schematic envelopes.",
-            "Use paste and copper artwork for fab.",
-            "Match each library rotation before SMT.",
+            42,
+            207,
+            "J1 and J2    /    Left to right",
+            "J1   GND, USB D+, USB D-, VBUS sense only.",
+            "J2   Protected 1S positive, ground. Check polarity.",
+            "External charging and switching only.",
+            "L1 dot on the left at 1V1. LED cathodes face down.",
         )
         item(
-            646,
-            "02    USB and battery",
-            "J1 A1 upper left. Ground all shell tabs.",
-            "J2 pin 1 positive, pin 2 ground.",
-            "Check polarity with a meter.",
-            "No reverse-polarity protection.",
-            "RT1 is wired by hand to the pack.",
-            "Left pad TS, right pad ground.",
+            350,
+            207,
+            "J3    /    Custom service pads, 1.60 mm pitch",
+            "1   VTREF sense        2   UART TX      3   UART RX",
+            "4   SWCLK                 5   SWDIO          6   BOOT",
+            "7   GND                      8   RUN               9   GPIO25",
+            "UART direction is from the processor.",
         )
         item(
-            525,
-            "03    Winding and LEDs",
-            "L1 dot faces left, toward 1V1.",
-            "L1 right pad connects to VREG_LX.",
-            "LED cathodes on right beside bars.",
-            "BOOT and RUN close to ground.",
+            42,
+            112,
+            "Assembly",
+            "Red dots indicate pad 1. Match polarity before reflow.",
+            "Use the top paste layer and a flat carrier.",
+            "Check underside joints by X-ray. Keep U6 port clear.",
+            "J1, J2 and J3 are integral pads without paste.",
         )
         item(
-            425,
-            "04    J3 custom debug",
-            "1 VTREF sense     2 SWDIO",
-            "3 GND                    4 SWCLK",
-            "5 GND                    6 DBG_TX",
-            "7 DBG_RX              8 GPIO25",
-            "9 GND                  10 RUN",
-            "Use a dedicated 3.3 V probe cable.",
-        )
-        item(
-            305,
-            "05    Assembly care",
-            "Leave BMP581 port and piezo clear.",
-            "Check U1 lot for A4 silicon.",
-            "Inspect hidden pads by X-ray.",
-            "Verify SW3 direction against markings.",
-        )
-        item(
-            201,
-            "06    Radio",
-            "Antenna toward the bottom edge.",
-            "Keep the aperture clear of metal,",
-            "battery and harness. Verify installed",
-            "range before use.",
+            350,
+            112,
+            "Coordinates",
+            "CPL origin is the lower left. X right, Y up, units mm.",
+            "Positive rotation is CCW from the library footprint.",
+            "Use the copper plots for exact pad shapes.",
+            "Install and secure the harness separately.",
         )
     c.showPage()
+
+# Use the same section and circle centres as the independent fit report.
+text(42, 838, "JRLS.SPACE    /    VELOCITY FLEX 2350    /    REV 03", 10, blue, True)
+text(636, 838, "3   /   3", 10, blue, True, True)
+text(42, 800, "Two static installation options", 21, ink, True)
+text(
+    42,
+    775,
+    "Looking along the 41 mm axis. Parts face inward. Each drawing uses its own scale.",
+    11,
+)
+board = Board()
+for tube, bore, inner, lead, y in (
+    ("BT-50", 24.8, 3, 0.5, 595),
+    ("BT-60", 41.6, 8, 1, 270),
+):
+    turn, centre, radius, gap, _ = section(board, inner, lead)
+    half = radians(turn) / 2
+    c.setStrokeColor(HexColor(ink))
+    c.setLineWidth(1.1)
+    c.circle(188, y, 141, stroke=1, fill=0)
+
+    def path(points, fill):
+        g = c.beginPath()
+        for j, p in enumerate(points):
+            d = (p - centre) * 282 / bore
+            (g.moveTo if j == 0 else g.lineTo)(188 + d.real, y + d.imag)
+        g.close()
+        c.setFillColor(HexColor(fill))
+        c.drawPath(g, stroke=0, fill=1)
+
+    angles = [(j / 64 - 1) * half for j in range(129)]
+    path(
+        [
+            complex(sin(a), cos(a)) * r
+            for r, seq in [(inner, angles), (inner + board.flex, angles[::-1])]
+            for a in seq
+        ],
+        "#c47d07",
+    )
+    for side, width in [(-1, board.processor), (1, board.radio)]:
+        n = complex(side * sin(half), cos(half))
+        t = complex(side * cos(half), -sin(half))
+        for start, r, h, color in [
+            (0, inner, board.flex, "#c47d07"),
+            (lead, inner + board.flex, board.backing, ink),
+            (lead, inner - board.parts, board.parts, "#78c5b6"),
+        ]:
+            path(
+                [
+                    n * offset + t * s
+                    for s, offset in [
+                        (start, r),
+                        (lead + width, r),
+                        (lead + width, r + h),
+                        (start, r + h),
+                    ]
+                ],
+                color,
+            )
+    text(365, y + 89, f"{tube}    /    {bore:.1f} mm bore", 15, ink, True)
+    item(
+        365,
+        y + 56,
+        "Bend geometry",
+        f"Inside radius {inner:.2f} mm, turn {turn:.2f} degrees.",
+        f"Leave {lead:.2f} mm flat at each end of the strip.",
+    )
+    item(
+        365,
+        y - 12,
+        "Nominal clearance",
+        f"Radial margin {bore / 2 - radius:.3f} mm at best centring.",
+        f"Opposing component gap {gap:.3f} mm.",
+        "Check actual bore, wiring, adhesive and height.",
+        "Keep the antenna and the supported flats straight.",
+    )
+for xx, lab, color in [
+    (42, "Parts envelope, 2.80 mm", "#78c5b6"),
+    (250, "Flex, 0.19 mm", "#c47d07"),
+    (412, "Rear FR4, 0.40 mm", ink),
+]:
+    c.setFillColor(HexColor(color))
+    c.rect(xx, 91, 14, 9, fill=1, stroke=0)
+    text(xx + 22, 92, lab, 10, ink, True)
+text(
+    42,
+    60,
+    "Allow for springback. Validate the bend and both transitions with the fabricator before forming.",
+    10,
+    red,
+    True,
+)
+text(
+    42,
+    41,
+    "These are geometric estimates for an unobstructed bore. Battery, retention hardware and leads are outside the model.",
+    10,
+)
+c.showPage()
 c.save()

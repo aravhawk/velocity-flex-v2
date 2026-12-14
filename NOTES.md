@@ -1,15 +1,11 @@
-# Velocity Flex 2350 v2
+# Velocity Flex 2350 · revision 3
 
-Passive logging and telemetry only. The 2024 outline was 43 × 43 mm per the supplied specification. The new 43 × 80 mm outline keeps the width and adds 37 mm for a reinforced radio island, a static bend and a copper-free antenna end. Confirm the enclosure before fabrication.
+**43 × 41 mm flat.** The original 43 × 43 mm layout had parts outside its outline. Revision 2 kept the width and stacked the main electronics, a 10 mm hinge, a separate radio island and the antenna clearance end to end, taking the length to 80 mm. Revision 3 places the islands side by side and cuts the flat area by 48.75% from revision 2.
 
-| 2024 problem | Revision 2 change |
-| --- | --- |
-| 5 V LDO on the intended 3.3 V rail | A BQ24074 power path feeds a TPS63020 buck-boost. R47 and R48 set 3.278 V nominal. The fixed TPS63021 showed zero JLC stock. |
-| Isolated NINA grounds | ESP32-C3-MINI-1-N4 on the common ground plane, including all 22 numbered ground terminals and all nine pad 49 lands. The stocked N4 is an older NRND variant. |
-| Four unwired LEDs and floating buttons | GPIO21–24 each drive a red LED with a 1 kΩ return. BOOTSEL pulls the flash select branch low through 1 kΩ. RUN has a pull-up, capacitor and grounded switch. |
-| Miswired, discontinued MPU-9250 | LSM6DSO32TR six-axis SPI IMU with ±32 g range and interrupt. It has no magnetometer. BMP581 uses I²C with one set of pull-ups. |
-| Sub-3 mil clearances | 0.10 mm minimum track and space, 0.15 mm exposed pad to unrelated track, 0.30 mm copper to outline, grouped coverlay windows and a 0.50 mm minimum retained web. |
+- The 18 mm processor side and 16.5 mm power/radio side stay flat. A bare 8.5 mm strip bends between them, with 13 curved conductors on one face and no vias, parts or pours. Teardrops reinforce selected joints off the bend. Form once, parts inward, with the 41 mm length along the tube.
+- The provisional minimum inside radius is 3 mm. [Modelled sections](fab/assembly.pdf) on page 3 fit 24.8 mm and 41.6 mm bores at R3 and R8. Confirm the tight transition with JLC and a physical coupon. The [fit analysis](docs/fit.md) excludes battery, harness and mounting hardware.
+- Bare service pads replace USB-C, JST-PH and the debug header. BOOT and RUN use grounded probe contacts in place of buttons. The power switch, charger, USB power path, NTC and piezo were removed. Supply a protected 1S cell through an external disconnect and charge externally. **USB data requires battery power. No reverse-polarity protection.**
+- The 2024 5 V regulator mismatch is resolved by a fixed 3.3 V TPS63021. All 22 radio ground pins share GND. GP21–24 each drive a complete LED path through 1 kΩ. BOOT reaches flash select through 1 kΩ and RUN has its own pull-up and reset capacitor.
+- The obsolete, miswired MPU-9250 is replaced by the SPI LSM6DSO32X with INT1 and ±32 g range. It has no magnetometer. BMP581 measures pressure. The former sub-3-mil gaps are replaced by a 0.10 mm minimum and additional rules for exposed pads and coverlay.
 
-The design retains the RP2350A and 16 MB flash. The adjustable regulator adds two resistors and one feedback net to the proposed design, giving 105 references and 73 named nets. The [assembly drawing](fab/assembly.pdf) shows the L1 dot at pad 1 on the 1V1 side, following Raspberry Pi's reference CAD.
-
-**Fabrication hold.** Check [supplier and prototype requirements](docs/fabrication.md) before release. J2 pin 1 is positive. There is no reverse-battery protection. RT1 needs separate installation and temperature qualification on the pack.
+The [checks](reports/export.txt) cover the design files. Fabricator review, stock confirmation, firmware and a populated prototype remain outstanding.

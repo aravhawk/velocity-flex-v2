@@ -1,9 +1,10 @@
 """Find connected groups in hand routing for the grid router."""
 
 from pathlib import Path
-from shapely.geometry import box, Point, LineString
-from shapely import STRtree
+
 from fixed import fixed
+from shapely import STRtree
+from shapely.geometry import LineString, Point, box
 
 geo = []
 
@@ -25,7 +26,7 @@ for n, z, x, y, u, v, w in fixed:
         line = LineString([(x, y), (u, v)])
         for i in range(1 + round(line.length * 10)):
             p = line.interpolate(i / 10)
-            if p.y <= 47.1 or p.y >= 60.5:
+            if p.x <= 17.16 or p.x >= 27.34:
                 pts.append((p.x, p.y, z))
         item(n, z, line.buffer(w / 2), pts)
 tree = STRtree([i[2] for i in geo])
@@ -44,12 +45,14 @@ with open("build/groups", "w") as f:
             seen.add(i)
             n, z, g, points, through = geo[i]
             grounded |= bool(through)
-            group.update((round(x * 20), round(y * 20), l) for x, y, l in points)
+            group.update(
+                (round(x * 20), round(y * 20), layer) for x, y, layer in points
+            )
             for m in tree.query(g, predicate="intersects"):
                 if geo[m][0] == name and (z == geo[m][1] or 2 in (z, geo[m][1])):
                     stack.append(m)
         for radio in [False, True]:
-            pts = sorted((x, y, z) for x, y, z in group if (y > 1080) == radio)
+            pts = sorted((x, y, z) for x, y, z in group if (x > 440) == radio)
             if pts:
                 print(
                     name,

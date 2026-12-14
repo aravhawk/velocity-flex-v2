@@ -6,7 +6,9 @@ K=${KICAD_CLI:-kicad-cli}
 P=${KICAD_PYTHON:-python3}
 name=velocity-flex-v2
 pcb=$name.kicad_pcb
-mkdir -p build/plots reports fab docs
+mkdir -p build/plots reports fab docs build/tmp
+export TMPDIR="$PWD/build/tmp"
+"$P" tools/fit.py > reports/fit.txt
 "$P" tools/bom.py
 "$P" tools/schematic.py --check --cli "$K"
 "$K" sch export netlist --format kicadxml -o build/sch.xml "$name.kicad_sch"

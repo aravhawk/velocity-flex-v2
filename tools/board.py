@@ -1,9 +1,16 @@
 """Build the KiCad board using the KiCad 9 pcbnew Python bindings."""
 
-import json, sys, math
+import json
+import math
+import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
-from uuid import uuid5, NAMESPACE_URL
+from uuid import NAMESPACE_URL, uuid5
+
 import pcbnew as k
+from finish import expand, fillets
+from fixed import fixed
+from legend import draw
 from placement import positions
 
 N = "velocity-flex-v2"
@@ -44,12 +51,11 @@ ds.m_ViasMinSize = mm(0.45)
 ds.m_MinSilkTextHeight = mm(1)
 ds.m_MinSilkTextThickness = mm(0.15)
 ds.m_SilkClearance = mm(0.15)
-ds.SetAuxOrigin(xy(0, 80))
+ds.SetAuxOrigin(xy(0, 41))
 nets = {}
 for name in sorted({v for p in design.values() for v in p["pins"].values() if v}):
     nets[name] = k.NETINFO_ITEM(b, name)
     b.Add(nets[name])
-import xml.etree.ElementTree as ET
 
 nc = {}
 for n in ET.parse(work / "sch.xml").findall("nets/net"):
@@ -58,12 +64,11 @@ for n in ET.parse(work / "sch.xml").findall("nets/net"):
         name = n.get("name").replace("/", "{slash}")
         nc[node.get("ref"), node.get("pin")] = k.NETINFO_ITEM(b, name)
         b.Add(nc[node.get("ref"), node.get("pin")])
-items = {}
 pads = []
 for r, part in design.items():
     pos = positions[r]
     f = k.FootprintLoad(str(Path("VF.pretty").resolve()), r)
-    model = "SW" if r in ("SW1", "SW2") else r
+    model = r
     if Path("models", model + ".wrl").exists():
         f.Models().clear()
         m = k.FP_3DMODEL()
@@ -82,7 +87,6 @@ for r, part in design.items():
         path.append(k.KIID(str(uuid5(NAMESPACE_URL, N + "/" + key))))
     f.SetPath(path)
     b.Add(f)
-    items[r] = f
     seen = set()
     for p in f.Pads():
         if not p.IsOnLayer(k.F_Cu):
@@ -142,7 +146,7 @@ def outline(x, y, w, h, r, layer=k.Edge_Cuts):
         shape([(xx, y + r), (xx, y + h - r)], layer)
 
 
-outline(0, 0, 43, 80, 2)
+outline(0, 0, 43, 41, 1.5)
 
 
 def save():
@@ -151,6 +155,15 @@ def save():
     f = Path(N + ".kicad_pro")
     project = json.loads(f.read_text())
     settings = project["board"]["design_settings"]
+    # Also check the optional courtyard and library diagnostics in KiCad 9.
+    for rule in (
+        "footprint_filters_mismatch",
+        "footprint_type_mismatch",
+        "missing_courtyard",
+        "npth_inside_courtyard",
+        "pth_inside_courtyard",
+    ):
+        settings["rule_severities"][rule] = "warning"
     settings["rules"].update(
         min_clearance=0.1,
         min_copper_edge_clearance=0.3,
@@ -183,10 +196,29 @@ def save():
 if "place" in sys.argv:
     save()
     sys.exit()
-from fixed import fixed
 
 
 def addroute(n, z, x, y, u, v, w):
+    if x == 19 and u == 25.5:
+        # Equal-radius S pair with horizontal entry and exit tangents.
+        span = (u - x) / 2
+        rise = (v - y) / 2
+        radius = (span**2 + rise**2) / (2 * rise)
+        sag = radius - math.sqrt(radius**2 - (span / 2) ** 2)
+        mid = xy(x + span, y + rise)
+        for p, m, q in [
+            (xy(x, y), xy(x + span / 2, y + sag), mid),
+            (mid, xy(u - span / 2, v - sag), xy(u, v)),
+        ]:
+            a = k.PCB_ARC(b)
+            a.SetStart(p)
+            a.SetMid(m)
+            a.SetEnd(q)
+            a.SetLayer(k.F_Cu)
+            a.SetNet(nets[n])
+            a.SetWidth(mm(w))
+            b.Add(a)
+        return
     if z == 2:
         t = k.PCB_VIA(b)
         t.SetPosition(xy(x, y))
@@ -216,17 +248,14 @@ for row in (Path("tools/routes.txt")).read_text().splitlines():
 for row in Path("tools/stitches.txt").read_text().splitlines():
     n, z, *v = row.split()
     routes.append((n, int(z), *map(float, v)))
-from finish import expand
 
 expand(routes, fixed, pads)
 with open(work / "finished", "w") as file:
     for a in routes:
         print(*a, file=file)
         addroute(*a)
-from legend import draw
 
 draw(k, b, xy, vec, mm, shape, outline)
-from finish import fillets
 
 for n, z, pts in fillets(routes + fixed, pads):
     s = k.PCB_SHAPE(b)
@@ -250,7 +279,7 @@ def zone(z, name, coords, style="plane", clear=0.23):
     if style in ["bend", "rf"]:
         a.SetIsRuleArea(True)
         a.SetDoNotAllowTracks(style == "rf")
-        a.SetDoNotAllowCopperPour(style == "rf")
+        a.SetDoNotAllowCopperPour(True)
         a.SetDoNotAllowVias(True)
         a.SetDoNotAllowPads(True)
         a.SetDoNotAllowFootprints(style == "bend")
@@ -259,14 +288,6 @@ def zone(z, name, coords, style="plane", clear=0.23):
         a.SetLocalClearance(mm(clear))
         a.SetMinThickness(mm(0.1))
         a.SetPadConnection(k.ZONE_CONNECTION_FULL)
-        if style == "hatch":
-            a.SetFillMode(k.ZONE_FILL_MODE_HATCH_PATTERN)
-            a.SetHatchThickness(mm(0.15))
-            a.SetHatchGap(mm(0.85))
-            a.SetHatchOrientation(k.EDA_ANGLE(45, k.DEGREES_T))
-            a.SetHatchSmoothingLevel(2)
-            a.SetHatchSmoothingValue(0.15)
-            a.SetAssignedPriority(2)
     b.Add(a)
 
 
@@ -275,21 +296,20 @@ def rect(t, bottom, x=0.45, u=42.55):
 
 
 for z in (k.F_Cu, k.B_Cu):
-    zone(z, "No joints • static bend", rect(48, 60, 0, 43), "bend")
-    zone(z, "Antenna • all copper excluded", rect(73.4, 80, 0, 43), "rf")
+    zone(z, "Flex • only continuous traces", rect(0, 41, 18, 26.5), "bend")
+    zone(z, "Module antenna • no host copper", rect(34.45, 41, 26.5, 43), "rf")
     zone(
         z,
-        "Main ground",
-        rect(0.4, 49 if z == k.B_Cu else 47.9),
+        "Processor return",
+        rect(0.45, 40.55, 0.45, 17.85),
         clear=0.25 if z == k.F_Cu else 0.11,
     )
     zone(
         z,
-        "Radio ground",
-        rect(59 if z == k.B_Cu else 60.1, 73.25),
+        "Power and radio return",
+        rect(0.45, 34.32, 26.65, 42.55),
         clear=0.25 if z == k.F_Cu else 0.11,
     )
-zone(k.B_Cu, "PI • diamond mesh", rect(48.95, 59.05), "hatch")
 b.BuildConnectivity()
 save()
 file = Path(N + ".kicad_pcb")

@@ -2,7 +2,7 @@
 // are immutable. Each net is re-grown as a tree in its own stiffened region.
 #include <bits/stdc++.h>
 using namespace std;
-constexpr int W=864, H=1480, L=W*H, INF=1e9;
+constexpr int W=864, H=824, L=W*H, INF=1e9;
 using Path=vector<int>;
 struct Group { Path pts; bool ground; };
 struct Net { string name; vector<Group> groups; vector<Path> paths; bool dirty=true; };
@@ -59,13 +59,16 @@ void setup(){
     }
     for(int x=0;x<W;x++)for(int y=0;y<H;y++){
         int q=I(x,y);
-        if(x<16||x>844||y<16||y>1454||(y>953&&y<1205))block(q+2*L,-1);
-        if(x<9||x>851||y<9||y>1464||(y>948&&y<1208)||
-           (y<40&&hypot(max({40-x,x-820,0}),40-y)>32)){
+        int edgeX=max({30-x,x-830,0}),edgeY=max({30-y,y-790,0});
+        if(x<15||x>845||y<15||y>805||(x>343&&x<547)||(x>=530&&y>680)||hypot(edgeX,edgeY)>17)block(q+2*L,-1);
+        if(x<10||x>850||y<10||y>810||(x>344&&x<546)||(x>=530&&y>685)||hypot(edgeX,edgeY)>20){
             block(q,-1);block(q+L,-1);
         }
-        // Keep return copper continuous under the USB trunk and resonator.
-        if((x>=298&&x<=353&&y>=152&&y<=361)||(x>=265&&x<=360&&y>=553&&y<=632)){
+        // The pressure sensor has a single grouped coverlay window.
+        if(x>=38&&x<=96&&y>=574&&y<=632)block(q+2*L,-1);
+        if(x>=41&&x<=119&&y>=203&&y<=247&&(x==54||x==80||x==105))block(q,-1);
+        // Preserve the data and oscillator return paths.
+        if((x>=163&&x<=216&&y>=31&&y<=311)||(x>=138&&x<=225&&y>=500&&y<=586)){
             block(q+L,-1);block(q+2*L,-1);
         }
     }
@@ -78,11 +81,11 @@ void setup(){
     }
     ifstream pads("build/pads");
     while(pads>>s>>n>>x>>y>>u>>v>>z)
-        obstacle(id(n,y>54),z?2:0,x-u/2,y-v/2,x+u/2,y+v/2,0,true);
+        obstacle(id(n,x>22),z?2:0,x-u/2,y-v/2,x+u/2,y+v/2,0,true);
     ifstream fixed("build/fixed");
     while(fixed>>n>>z>>x>>y>>u>>v>>w){
-        if(y<54&&v>54){obstacle(id(n,0),z,x,y,x,54,w/2,false);y=54.001;}
-        obstacle(id(n,y>54),z,x,y,u,v,w/2,false,z==2);
+        if(x<22&&u>22){obstacle(id(n,0),z,x,y,22,y,w/2,false);x=22.001;}
+        obstacle(id(n,x>22),z,x,y,u,v,w/2,false,z==2);
     }
 }
 template<class T> void visit(const Net &net,T fn) {
@@ -102,9 +105,9 @@ int penalty;
 bool finish=false;
 bool reachable[L];
 // Only accept return vias with an unobstructed route back to the plane edge.
-void flood(int net,int y){
+void flood(int net,int x){
     fill(reachable,reachable+L,false);
-    Path q{I(25,y)};
+    Path q{I(x,50)};
     reachable[q.front()]=true;
     for(int j=0;j<(int)q.size();++j){
         int p=q[j];
@@ -176,7 +179,7 @@ void route(int i){
     vector<Group> groups=net.groups;
     Path tree,ban;
     if(ground){
-        if(finish)flood(i,Y(groups[0].pts[0])>1080?1270:340);
+        if(finish)flood(i,X(groups[0].pts[0])>440?835:25);
         for(auto &g:groups)if(g.ground)tree.insert(tree.end(),g.pts.begin(),g.pts.end());
         erase_if(groups,[](auto &g){return g.ground;});
     }else if(!groups.empty()){
@@ -218,9 +221,9 @@ void dump(){
         }
     }
 }
-int main(){
+int main(int argc,char**argv){
     setup();
-    mt19937 gen(2350);
+    mt19937 gen(argc>1?atoi(argv[1]):2350);
     vector<int> order;
     for(int i=1;i<nets.size();i++)order.push_back(i);
     for(int iter=0;iter<80;iter++){

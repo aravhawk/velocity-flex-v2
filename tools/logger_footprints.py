@@ -1,4 +1,4 @@
-"""Generate the twelve logger land patterns. Dimensions in mm, see docs/footprints.md."""
+"""Generate the compact logger land patterns. Dimensions in mm, see docs/footprints.md."""
 
 import json
 from pathlib import Path
@@ -42,17 +42,6 @@ def polygon(n, x, y, points, layers=SMD):
 
 
 def write(ref, body, court, mark, items, model="", angle=0):
-    if ref == "J1":
-        # Gang the contact rows and bridge the two locator-to-anchor slivers.
-        mark = (-4.25, -1.8)
-        for sign in [-1, 1]:
-            for side in [-1, 1]:
-                items.append(
-                    f'(fp_rect (start {side * 1.45} {sign * 0.42}) (end {side * 2.55} {sign * 1.31}) (stroke (width 0) (type solid)) (fill solid) (layer "F.Mask"))'
-                )
-            items.append(
-                f'(fp_rect (start {sign * 2.6} -1.2) (end {sign * 3.9} 1.2) (stroke (width 0) (type solid)) (fill solid) (layer "F.Mask"))'
-            )
     mpn = DESIGN[ref]["mpn"]
     x, y = mark
     lines = [
@@ -81,44 +70,25 @@ def write(ref, body, court, mark, items, model="", angle=0):
 
 
 def connectors():
-    items = []
-    pins = [1, 4, 5, 6, 7, 8, 9, 12]
-    for row, sign in [("A", -1), ("B", 1)]:
-        for n, x in zip(pins, [-2.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 2.75]):
-            items.append(pad(f"{row}{n}", -sign * x, sign * 0.865, 0.30, 0.87))
-    for n, (x, y) in enumerate(
-        [(-2.4, -2.15), (2.4, -2.15), (2.4, 2.15), (-2.4, 2.15)], 1
-    ):
-        items.append(
-            f'(pad "SH{n}" thru_hole oval (at {x} {y}) (size 1.35 1.1) '
-            '(drill oval 0.85 0.6) (layers "*.Cu" "*.Mask"))'
-        )
-    items += [
-        '(pad "" np_thru_hole circle (at -3.75 0) (size 0.52 0.52) (drill 0.52) (layers "*.Cu" "*.Mask"))',
-        '(pad "" np_thru_hole oval (at 3.75 0) (size 0.72 0.52) (drill oval 0.72 0.52) (layers "*.Cu" "*.Mask"))',
-    ]
-    write("J1", (0, 0, 8.94, 3.16), (0, 0, 11, 6.4), (-3.5, -1.2), items)
-    write(
-        "J2",
-        (0, -1.75, 7.95, 5),
-        (0, -0.5, 9.4, 8.5),
-        (-1.95, 2.65),
-        [pad(1, -1, 0.5, 1, 5.5), pad(2, 1, 0.5, 1, 5.5)]
-        + [pad("", x, -1.75, 1.6, 3) for x in (-3.4, 3.4)],
-    )
-    write(
-        "J3",
-        (0, 0, 6.35, 3.43),
-        (0, 0, 7.4, 7.9),
-        (-3.35, 2.9),
-        [
-            pad(2 * i + n, (i - 2) * 1.27, y, 0.74, 2.79)
-            for i in range(5)
-            for n, y in [(1, 2.035), (2, -2.035)]
-        ],
-        "Connector_PinHeader_1.27mm/PinHeader_2x05_P1.27mm_Vertical_SMD",
-        90,
-    )
+    # Integral solder/pogo fingers. No paste, purchased parts or locating holes.
+    for ref, count, pitch, width, height in [
+        ("J1", 4, 1.8, 1.0, 1.7),
+        ("J2", 2, 3.0, 2, 2.6),
+        ("J3", 9, 1.6, 0.85, 1.30),
+    ]:
+        items = [
+            pad(i + 1, (i - (count - 1) / 2) * pitch, 0, width, height, layers=METAL)
+            for i in range(count)
+        ]
+        w = (count - 1) * pitch + width + 0.4
+        data = [
+            f'(footprint "{ref}" (version 20241229) (generator "logger_footprints")',
+            '(layer "F.Cu") (attr smd exclude_from_pos_files exclude_from_bom)',
+            rect(0, 0, w, height + 0.4, "F.CrtYd"),
+            *items,
+            ")",
+        ]
+        (OUT / (ref + ".kicad_mod")).write_text(chr(10).join(data) + chr(10))
 
 
 def module():
@@ -209,45 +179,6 @@ def sensors():
     write("U6", (0, 0, 2, 2), (0, 0, 3.2, 3.2), (0.92, -1.45), items)
 
 
-def controls():
-    # E-Switch P010337. Mirror the outer 0.2 mm ears on each side.
-    outline = [
-        (-0.35, -0.35),
-        (0.15, -0.35),
-        (0.15, -0.55),
-        (0.35, -0.55),
-        (0.35, 0.55),
-        (0.15, 0.55),
-        (0.15, 0.35),
-        (-0.35, 0.35),
-    ]
-    for ref in ("SW1", "SW2"):
-        items = [
-            polygon(n, side * 2.225, y, [(side * x, v) for x, v in outline])
-            for n, side, y in [
-                (1, -1, -1.75),
-                (2, 1, -1.75),
-                (3, -1, 1.75),
-                (4, 1, 1.75),
-            ]
-        ]
-        write(ref, (0, 0, 4.5, 4.5), (0, 0, 5.8, 5.3), (-2.1, -2.5), items)
-    write(
-        "SW3",
-        (0, 0, 2.4, 6.2),
-        (0, 0, 3, 9.5),
-        (-0.92, 3.8),
-        [pad(1, 0, 3.81, 0.76, 1.27), pad(2, 0, -3.81, 0.76, 1.27)],
-    )
-    write(
-        "BZ1",
-        (0, 0, 12, 12),
-        (0, 0, 13.1, 12.7),
-        (-5.6, -2.55),
-        [pad(1, -5.6, 0, 1.2, 4), pad(2, 5.6, 0, 1.2, 4)],
-    )
-
-
 def power():
     items = []
     for i in range(7):
@@ -286,36 +217,10 @@ def power():
         items,
         "Package_DFN_QFN/DFN-14-1EP_3x4mm_P0.5mm_EP1.7x3.3mm",
     )
-    items = [
-        pad(17, 0, 0, 1.68, 1.68, layers=METAL),
-        pad("", 0, 0, 1.55, 1.55, layers='"F.Paste"'),
-    ]
-    for i in range(4):
-        t = -0.75 + i * 0.5
-        for n, x, y, w, h in [
-            (1, -1.4, t, 0.6, 0.24),
-            (5, t, 1.4, 0.24, 0.6),
-            (9, 1.4, -t, 0.6, 0.24),
-            (13, -t, -1.4, 0.24, 0.6),
-        ]:
-            items.append(
-                pad(
-                    n + i, x, y, w, h, "roundrect", extra=" (roundrect_rratio 0.208333)"
-                )
-            )
-    write(
-        "U7",
-        (0, 0, 3, 3),
-        (0, 0, 4, 4),
-        (-1.5, -1.5),
-        items,
-        "Package_DFN_QFN/QFN-16-1EP_3x3mm_P0.5mm_EP1.7x1.7mm",
-    )
 
 
 if __name__ == "__main__":
     connectors()
     module()
     sensors()
-    controls()
     power()

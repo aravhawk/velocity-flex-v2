@@ -1,20 +1,20 @@
-105 components | 415 logical terminals | 73 named nets | 35 separate NCs
-All numbered PCB pads match design.json | minimum courtyard box to outline = 0.655 mm
-40 assembly lines | 104 top placements + RT1 manual | snapshot stock covers 5 before attrition
-Line USD 1 board total including RT1 = 35.4489
-Line USD 5 boards total including RT1 = 175.0225
-Bend crossings = 1 supply, 4 returns and 4 signals plus rear hatch. No pads or vias in transition strips.
-Vias = 170 x 0.20/0.45 and 10 x 0.30/0.60 mm drill/land
-gts | 144 windows | 0.5000 mm minimum web | all pad centres open, no via rings exposed
-gbs | 6 windows | 1.4178 mm minimum web | all pad centres open, no via rings exposed
-Track/via separation to windows containing no land of the same net >= 0.15 mm. Shared windows require DFM.
-4 plated slots + 2 non-plated locators | 2 rear stiffeners with 6 clearances
-USB row A | DP 15.431 mm | DM 15.070 mm | absolute difference 0.361 mm
-USB row B | DP 13.509 mm | DM 13.899 mm | absolute difference 0.390 mm
-QSPI_SCLK total routed copper including branches = 12.218 mm
-QSPI_SD0 total routed copper including branches = 11.446 mm
-QSPI_SD1 total routed copper including branches = 7.986 mm
-QSPI_SD2 total routed copper including branches = 7.806 mm
-QSPI_SD3 total routed copper including branches = 13.342 mm
-QSPI_SS total routed copper including branches = 11.189 mm
+80 footprints | 328 logical terminals | 57 named nets | 36 separate NCs
+All numbered PCB pads match design.json | minimum courtyard box to outline = 0.550 mm
+26 DigiKey lines | 77 top placements | indexed stock covers 5 before attrition, live stock unverified
+Line USD 1 board total = 40.7100
+Line USD 5 boards total = 179.8010
+Hinge = 13 F.Cu crossings (1 supply, 6 returns and 6 signals), 26 tangent arcs. No pads, parts, vias or pours. 130 tapered copper tabs outside hinge.
+Vias = 138 x 0.20/0.45 and 3 x 0.30/0.60 mm drill/land
+gts | 114 windows | 0.5000 mm minimum web | all pad centres open, no via rings exposed
+gbs | full rear coverlay with no openings
+Track/via/teardrop separation to windows containing no land of the same net >= 0.15 mm. Shared windows require DFM.
+Nearest pad or via edge to hinge = 0.625 mm
+Two rear 0.40 mm FR4 stiffeners | all pad envelopes supported | plated vias only
+USB service pads to RP2350, excluding resistors | DP 13.808 mm | DM 13.642 mm | absolute difference 0.166 mm
+QSPI_SCLK total routed copper including branches = 13.372 mm
+QSPI_SD0 total routed copper including branches = 14.620 mm
+QSPI_SD1 total routed copper including branches = 7.549 mm
+QSPI_SD2 total routed copper including branches = 7.059 mm
+QSPI_SD3 total routed copper including branches = 14.496 mm
+QSPI_SS total routed copper including branches = 9.850 mm
 Gerber and drill archive passed ZIP integrity check. Apply separate stiffener artwork.

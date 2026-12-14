@@ -54,9 +54,9 @@ DATASHEETS = {
     "U1": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
     "U2": "https://www.ti.com/lit/ds/symlink/tps63021.pdf",
     "U4": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
-    "U5": "https://www.st.com/resource/en/datasheet/lsm6dso32.pdf",
+    "U5": "https://www.st.com/resource/en/datasheet/lsm6dso32x.pdf",
     "U6": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf",
-    "U7": "https://www.ti.com/lit/ds/symlink/bq24074.pdf",
+    "Q2": "https://www.onsemi.com/download/data-sheet/pdf/fdn028n20-d.pdf",
     "U8": "https://www.ti.com/lit/ds/symlink/tmux1101.pdf",
 }
 
@@ -144,6 +144,8 @@ def place(ref, x, y, top, graphics, terminals, hide=False):
     assert sorted(pads) == sorted(str(t[0]) for t in terminals), ref
     flag = ref.startswith("#")
     physical = "(in_bom no) (on_board no)" if flag else "(in_bom yes) (on_board yes)"
+    if ref.startswith("J"):
+        physical = "(in_bom no) (on_board yes)"
     pins, instances = [], []
     for number, name, kind, dx, dy, side, length in terminals:
         num = str(number)
@@ -156,13 +158,19 @@ def place(ref, x, y, top, graphics, terminals, hide=False):
         px, py = x + dx, y + dy
         net = pads[num]
         if net is None:
-            DRAWING.append(f'(no_connect (at {xy(px, py)}) (uuid "{uid(key + "/nc")}"))')
+            DRAWING.append(
+                f'(no_connect (at {xy(px, py)}) (uuid "{uid(key + "/nc")}"))'
+            )
         else:
             end = px + side * 2
             wire(key, px, py, end, py)
             assert (end, py) not in ENDS
             ENDS[end, py] = key, net, side
-    visibility = "(pin_numbers (hide yes)) (pin_names (hide yes))" if hide else "(pin_names (offset 0.762))"
+    visibility = (
+        "(pin_numbers (hide yes)) (pin_names (hide yes))"
+        if hide
+        else "(pin_names (offset 0.762))"
+    )
     name = ref.replace("#", "")
     body = f"""{visibility} (exclude_from_sim no) {physical}
         {fields(ref, part, 0, 0, top, True)}
@@ -187,7 +195,17 @@ def block(ref, x, y, width, spec, left, right):
             if num == "-":
                 continue
             token = names[int(num)]
-            pins.append((num, token[1:], token[0], side * (width + 3), 2 * row - height + 1, side, 3))
+            pins.append(
+                (
+                    num,
+                    token[1:],
+                    token[0],
+                    side * (width + 3),
+                    2 * row - height + 1,
+                    side,
+                    3,
+                )
+            )
     place(ref, x, y, -height - 1, rect(-width, height + 1, width, -height - 1), pins)
 
 
@@ -217,7 +235,7 @@ def passive(ref, x, y):
     if kind == "C":
         art = line((-0.35, -1.25), (-0.35, 1.25)) + line((0.35, -1.25), (0.35, 1.25))
         half = 0.35
-    elif kind in ("R", "RT"):
+    elif kind == "R":
         art, half = rect(-2, 0.75, 2, -0.75, "none"), 2
     elif kind == "L":
         art = "".join(
@@ -227,19 +245,25 @@ def passive(ref, x, y):
         )
         half = 2
     elif kind == "FB":
-        art, half = rect(-1.5, 0.65, 1.5, -0.65, "none") + line((-1, -1.1), (1, 1.1)), 1.5
+        art, half = (
+            rect(-1.5, 0.65, 1.5, -0.65, "none") + line((-1, -1.1), (1, 1.1)),
+            1.5,
+        )
     else:
         raise ValueError(ref)
-    if kind == "RT":
-        art += line((-1.5, -1.4), (-1, -1.4), (1, 1.4))
     # Align all 3V3 capacitor pins and put LED cathode resistors on the return side.
-    reverse = (kind == "C" and PARTS[ref]["pins"]["1"] == "GND") or ref in ("R11", "R12", "R13", "R14")
+    reverse = (kind == "C" and PARTS[ref]["pins"]["1"] == "GND") or ref in (
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+    )
     a, b = (2, 1) if reverse else (1, 2)
     place(
         ref,
         x,
         y,
-        -0.8 if kind == "RT" else -0.4,
+        -0.4,
         art,
         [(a, "~", "p", -4, 0, -1, 4 - half), (b, "~", "p", 4, 0, 1, 4 - half)],
         True,
@@ -271,7 +295,7 @@ def write():
     (ROOT / "sym-lib-table").write_text(
         "(sym_lib_table\n  (version 7)\n"
         '  (lib (name "VF")(type "KiCad")(uri "${KIPRJMOD}/VF.kicad_sym")'
-        '(options "")(descr "VELOCITY FLEX 2350 v2"))\n)\n'
+        '(options "")(descr "VELOCITY FLEX 2350 v3"))\n)\n'
     )
     symbols = "\n".join(f'(symbol "{name}" {body})' for name, body in LIB)
     (ROOT / "VF.kicad_sym").write_text(f"""(kicad_symbol_lib (version 20241209)
@@ -283,7 +307,7 @@ def write():
     drawing = "\n".join(DRAWING)
     (ROOT / f"{PROJECT}.kicad_sch").write_text(f"""(kicad_sch (version 20250114)
     (generator "vf_schematic") (uuid "{uid("sheet")}") (paper "A2")
-    (title_block (title "VELOCITY FLEX 2350") (rev "2")
+    (title_block (title "VELOCITY FLEX 2350") (rev "3")
         (comment 1 "Passive instrumentation data logger"))
     (lib_symbols {cache})
     {drawing}
@@ -298,31 +322,26 @@ def cluster(x, y, refs, pitch=9):
         passive(ref, x, y + i * pitch)
 
 
-def switch(ref, x, y):
-    art = line((-2, 0), (1.7, 1.6))
-    pins = []
-    for side in (-1, 1):
-        dx = side * 2
-        art += f"(circle (center {xy(dx, 0)}) (radius 0.38) {STROKE} (fill (type none)))"
-        if ref == "SW3":
-            pins.append((1 if side < 0 else 2, "~", "p", 4 * side, 0, side, 2))
-        else:
-            art += line((dx, 0), (dx, -2))
-            for j in (0, 1):
-                pins.append(((1 if side < 0 else 3) + j, "~", "p", 4 * side, j * 2, side, 2))
-    place(ref, x, y, -1, art, pins, True)
-
-
 def led(ref, x, y):
     art = line((-1, 1), (-1, -1)) + line((-1, 0), (1, 1), (1, -1), (-1, 0))
     for i in (-0.7, 0.3):
         art += line((i, -1.1), (i - 0.9, -2), (i - 0.4, -1.9))
-    place(ref, x, y, -0.3, art, [(1, "K", "p", -4, 0, -1, 3), (2, "A", "p", 4, 0, 1, 3)], True)
+    place(
+        ref,
+        x,
+        y,
+        -0.3,
+        art,
+        [(1, "K", "p", -4, 0, -1, 3), (2, "A", "p", 4, 0, 1, 3)],
+        True,
+    )
 
 
 def mosfet(ref, x, y):
     art = line((-2, -2), (-2, 2)) + line((-1, 2), (2, 2)) + line((-1, -2), (2, -2))
-    art += line((-1, 0), (1, 0), (1, -2)) + line((0, 0.4), (-0.9, 0), (0, -0.4), (0, 0.4), fill="outline")
+    art += line((-1, 0), (1, 0), (1, -2)) + line(
+        (0, 0.4), (-0.9, 0), (0, -0.4), (0, 0.4), fill="outline"
+    )
     for i in (-2, 0, 2):
         art += line((-1, i - 0.65), (-1, i + 0.65))
     place(
@@ -331,39 +350,24 @@ def mosfet(ref, x, y):
         y,
         -2.5,
         art,
-        [(1, "G", "i", -5, 0, -1, 3), (2, "S", "p", 5, 2, 1, 3), (3, "D", "p", 5, -2, 1, 3)],
+        [
+            (1, "G", "i", -5, 0, -1, 3),
+            (2, "S", "p", 5, 2, 1, 3),
+            (3, "D", "p", 5, -2, 1, 3),
+        ],
         True,
     )
 
 
-def usb(x, y):
-    pins = []
-    for side, group in [(-1, "A"), (1, "B")]:
-        for i, (number, name) in enumerate(
-            zip(
-                (1, 4, 5, 6, 7, 8, 9, 12),
-                (
-                    "GND",
-                    "VBUS",
-                    "CC" + ("1" if side < 0 else "2"),
-                    "D+",
-                    "D-",
-                    "SBU" + ("1" if side < 0 else "2"),
-                    "VBUS",
-                    "GND",
-                ),
-            )
-        ):
-            pins.append((group + str(number), name, "p", side * 11, 2 * i - 10, side, 4))
-        for j in (0, 1):
-            pins.append((f"SH{(1 if side < 0 else 3) + j}", "SH", "p", side * 11, 8 + j * 2, side, 4))
-    place("J1", x, y, -12, rect(-7, 12, 7, -12), pins)
-
-
 def layout():
     note(13, 16, "VELOCITY FLEX   /   2350", 3.8, True)
-    note(101, 16, "PASSIVE INSTRUMENTATION DATA LOGGER     /     REV 2", 1.65, True)
-    note(344, 16, "Global labels connect across all sections.    X = unconnected pin.", 1.27)
+    note(101, 16, "PASSIVE INSTRUMENTATION DATA LOGGER     /     REV 3", 1.65, True)
+    note(
+        344,
+        16,
+        "Global labels connect across all sections.    X = unconnected pin.",
+        1.27,
+    )
 
     panel(12, 24, 105, 99, "01    /    RP2350A     •     Processor and core supply")
     processor("U1", 49, 78)
@@ -379,11 +383,12 @@ def layout():
         "5 2 3 7",
     )
     cluster(202, 41, "C2 R4 R6")
-    switch("SW1", 150, 63)
-    switch("SW2", 150, 75)
+    note(130, 71, "J3.6 BOOT and J3.8 RUN short to J3.7 ground.")
     cluster(202, 72, "R3 C39")
     crystal = (
-        rect(-0.65, 1.4, 0.65, -1.4, "none") + line((-1.2, -1.6), (-1.2, 1.6)) + line((1.2, -1.6), (1.2, 1.6))
+        rect(-0.65, 1.4, 0.65, -1.4, "none")
+        + line((-1.2, -1.6), (-1.2, 1.6))
+        + line((1.2, -1.6), (1.2, 1.6))
     )
     crystal += line((-1.8, -2), (-1.8, -3), (1.8, -3), (1.8, -2))
     place(
@@ -430,37 +435,34 @@ def layout():
         "8 5 6 7 - 2 3",
         "12 13 14 1 - 4 9 10 11",
     )
-    cluster(433, 41, "R17 C23 C24")
-    block("U6", 376, 82, 8, "vVDDIO iSCK vVSS bSDI iSDO iCSB oINT vVSS vVSS vVDD", "10 1 3 8 9", "2 4 5 6 7")
-    cluster(433, 76, "R21 R22 C25")
+    cluster(433, 41, "R17 C21 C22")
+    block(
+        "U6",
+        376,
+        82,
+        8,
+        "vVDDIO iSCK vVSS bSDI iSDO iCSB oINT vVSS vVSS vVDD",
+        "10 1 3 8 9",
+        "2 4 5 6 7",
+    )
+    cluster(433, 76, "R21 R22 C24 C25", 8)
     note(350, 108, "U5    /    SPI0     •     ±32 g accelerometer and gyroscope")
     note(350, 114, "U6    /    I²C1     •     SDO low selects address 0x46")
 
-    panel(12, 126, 105, 84, "05    /    USB Type-C     •     Data and input power")
-    usb(39, 155)
+    panel(12, 126, 105, 84, "05    /    Self-powered USB service pads")
+    block("J1", 39, 155, 6, "pGND pD+ pD- pVBUS", "1 4", "2 3")
     block("D1", 39, 188, 6, "pIO1 vGND pIO2 pIO2 vVBUS pIO1", "1 3 2", "6 4 5")
-    cluster(91, 143, "R23 R24 R7 R8 C1", 10)
+    cluster(91, 143, "R7 R8", 10)
     mosfet("Q2", 91, 198)
     cluster(25, 204, "R45")
     cluster(57, 204, "R46")
 
-    panel(120, 126, 105, 84, "06    /    Cell charger and system power path")
-    block(
-        "U7",
-        150,
-        152,
-        7,
-        """
-        iTS wBAT pBAT i~{CE} iEN2 iEN1 d~{PGOOD} vVSS d~{CHG} wOUT pOUT iILIM
-        vIN iTMR iITERM pISET vEP""",
-        "13 4 6 5 - 12 16 14 15",
-        "10 11 2 3 1 - 7 9 - 8 17",
-    )
-    cluster(201, 142, "R25 R26 R27 R28 R29 R30 C35 C36")
-    block("J2", 150, 176, 5, "pBAT+ pBAT-", "1", "2")
-    passive("RT1", 150, 188)
-    note(126, 199, "TMR and ITERM open for default settings.")
-    note(126, 204, "RT1 monitors cell temperature.")
+    panel(120, 126, 105, 84, "06    /    External protected 1S battery")
+    block("J2", 150, 154, 5, "pBAT+ pBAT-", "1", "2")
+    note(128, 172, "J2.1 positive, J2.2 ground. Switch and charge externally.")
+    note(128, 182, "VBAT drives converter EN. Disconnect pack for storage.")
+    note(128, 192, "J1 VBUS provides USB presence sensing only.")
+    note(128, 202, "Do not connect USB voltage to the battery pads.")
 
     panel(228, 126, 109, 84, "07    /    3.3 V buck-boost supply")
     block(
@@ -475,11 +477,7 @@ def layout():
     )
     cluster(318, 142, "C29 C30 C34 C31 C32 C33", 10)
     cluster(260, 174, "L2")
-    switch("SW3", 260, 187)
-    cluster(260, 200, "R31")
-    cluster(318, 202, "R47")
-    cluster(292, 202, "R48")
-
+    note(238, 190, "Fixed output. Sense at C31.")
     panel(340, 126, 115, 84, "08    /    Battery monitor and service port")
     block("U8", 373, 149, 6, "bD bS vGND iSEL vVDD", "5 4 3", "2 1")
     cluster(433, 142, "R37 R38 R39 R40 C37 C38", 11)
@@ -488,11 +486,11 @@ def layout():
         373,
         181,
         7,
-        "pVTREF pSWDIO pGND pSWCLK pGND pTX pRX pGPIO25 pGND pRUN",
-        "1 3 5 7 9",
-        "2 4 6 8 10",
+        "pVTREF pTX pRX pSWCLK pSWDIO pBOOT pGND pRUN pGPIO25",
+        "1 2 3 4 5",
+        "6 7 8 9",
     )
-    note(348, 198, "Custom 2 × 5 pinout. Check cable orientation.")
+    note(348, 198, "J3 has nine contacts on 1.60 mm pitch.")
     note(348, 204, "UART signals are named from the processor.")
 
     panel(12, 213, 105, 60, "09    /    Status indicators")
@@ -500,27 +498,29 @@ def layout():
         passive(f"R{11 + i}", 39, 230 + i * 12)
         led(f"LED{1 + i}", 90, 230 + i * 12)
 
-    panel(120, 213, 105, 60, "10    /    Audio indicator")
-    cluster(147, 230, "R41 R42", 12)
-    mosfet("Q1", 147, 259)
-    piezo = rect(-1.25, 1.5, 1.25, -1.5) + line((-0.8, 1.5), (-1.5, 2.5), (1.5, 2.5), (0.8, 1.5))
-    place("BZ1", 200, 233, -2.5, piezo, [(1, "1", "p", -4, 0, -1, 2.75), (2, "2", "p", 4, 0, 1, 2.75)], True)
-    cluster(200, 250, "R43 R44", 12)
+    panel(120, 213, 105, 60, "10    /    Installation")
+    note(127, 231, "Form once across the 8.5 mm flex strip.")
+    note(127, 240, "Inside bend radius 3 mm minimum. Parts face in.")
+    note(127, 249, "Leave both stiffened areas and antenna flat.")
+    note(127, 258, "Secure battery and wires separately.")
 
     panel(228, 213, 227, 60, "11    /    Supply bypass capacitors")
-    for x, refs in zip((257, 313, 369, 425), ("C5 C6 C12", "C13 C14 C15", "C16 C17 C18", "C19 C21 C22")):
+    for x, refs in zip(
+        (257, 313, 369, 425), ("C5 C6 C12", "C13 C14 C15", "C16 C17 C18", "C19 C23")
+    ):
         cluster(x, 230, refs, 14)
     panel(12, 276, 289, 36, "12    /    Power sources and filtered rails")
     for index, (net, description) in enumerate(
         (
-            ("VBUS", "USB input at J1"),
+            ("VBUS", "USB detect at J1"),
+            ("VBAT", "Cell at J2"),
             ("GND", "Common return"),
             ("1V1", "Core supply after L1"),
             ("VREG_AVDD", "Analog supply after R5"),
         ),
         1,
     ):
-        x = 40 + 70 * (index - 1)
+        x = 40 + 57 * (index - 1)
         power_flag(index, net, x, 295)
         note(x - 10, 304, description)
 
@@ -550,7 +550,11 @@ def check(cli):
         footprint = (ROOT / "VF.pretty" / f"{ref}.kicad_mod").read_text()
         pads = set(re.findall(r'\(pad\s+"([^"]+)"', footprint))
         assert pads == set(part["pins"]), (ref, pads ^ set(part["pins"]))
-    expected = {(ref, pad): name for ref, part in physical.items() for pad, name in part["pins"].items()}
+    expected = {
+        (ref, pad): name
+        for ref, part in physical.items()
+        for pad, name in part["pins"].items()
+    }
     actual = {}
     for net in xml.findall("./nets/net"):
         name = net.get("name")
@@ -573,7 +577,9 @@ def check(cli):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="run ERC, compare netlist and export PDF")
+    parser.add_argument(
+        "--check", action="store_true", help="run ERC, compare netlist and export PDF"
+    )
     parser.add_argument("--cli", default="kicad-cli", help="KiCad 9 CLI executable")
     args = parser.parse_args()
     layout()
