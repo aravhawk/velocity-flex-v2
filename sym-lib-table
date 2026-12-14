@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "VF")(type "KiCad")(uri "${KIPRJMOD}/VF.kicad_sym")(options "")(descr "VELOCITY FLEX 2350 v2"))
+)

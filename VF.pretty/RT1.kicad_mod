@@ -1,0 +1,6 @@
+(footprint "RT1" (version 20241229) (generator "pcbnew")
+ (layer "F.Cu") (descr "Remote pack thermistor leads, hand solder")
+ (attr smd exclude_from_pos_files)
+ (fp_rect (start -2.3 -1.6)(end 2.3 1.6)(stroke(width 0.05)(type default))(fill none)(layer "F.CrtYd"))
+ (pad "1" smd rect (at -1.25 0)(size 1.5 2.6)(layers "F.Cu" "F.Mask"))
+ (pad "2" smd rect (at 1.25 0)(size 1.5 2.6)(layers "F.Cu" "F.Mask")))

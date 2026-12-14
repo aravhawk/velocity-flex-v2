@@ -1,0 +1,1047 @@
+{
+  "U1": {
+    "mpn": "SC1509-A4",
+    "value": "RP2350A A4",
+    "pins": {
+      "1": "3V3",
+      "2": "USB_EN1",
+      "3": "USB_EN2",
+      "4": "PGOOD_N",
+      "5": "CHG_N",
+      "6": "1V1",
+      "7": "IMU_MISO",
+      "8": "IMU_CS_N",
+      "9": "IMU_SCK",
+      "10": "IMU_MOSI",
+      "11": "3V3",
+      "12": "DBG_TX",
+      "13": "DBG_RX",
+      "14": "IMU_INT",
+      "15": "BARO_INT",
+      "16": "BUZ_PWM",
+      "17": "SENSE_EN",
+      "18": "WIFI_BOOT_N",
+      "19": "WIFI_CTL",
+      "20": "3V3",
+      "21": "XIN",
+      "22": "XOUT",
+      "23": "1V1",
+      "24": "SWCLK",
+      "25": "SWDIO",
+      "26": "RUN",
+      "27": "WIFI_RX",
+      "28": "WIFI_TX",
+      "29": "SDA",
+      "30": "3V3",
+      "31": "SCL",
+      "32": "VBUS_N",
+      "33": "LED1_A",
+      "34": "LED2_A",
+      "35": "LED3_A",
+      "36": "LED4_A",
+      "37": "GPIO25",
+      "38": "3V3",
+      "39": "1V1",
+      "40": "VBAT_SENSE",
+      "41": null,
+      "42": null,
+      "43": null,
+      "44": "3V3",
+      "45": "3V3",
+      "46": "VREG_AVDD",
+      "47": "GND",
+      "48": "VREG_LX",
+      "49": "3V3",
+      "50": "1V1",
+      "51": "USB_DM_MCU",
+      "52": "USB_DP_MCU",
+      "53": "3V3",
+      "54": "3V3",
+      "55": "QSPI_SD3",
+      "56": "QSPI_SCLK",
+      "57": "QSPI_SD0",
+      "58": "QSPI_SD2",
+      "59": "QSPI_SD1",
+      "60": "QSPI_SS",
+      "61": "GND"
+    }
+  },
+  "U2": {
+    "mpn": "TPS63020DSJR",
+    "value": "TPS63020DSJR",
+    "pins": {
+      "1": "VINA",
+      "2": "GND",
+      "3": "BB_FB",
+      "4": "3V3",
+      "5": "3V3",
+      "6": "BB_L2",
+      "7": "BB_L2",
+      "8": "BB_L1",
+      "9": "BB_L1",
+      "10": "SYS",
+      "11": "SYS",
+      "12": "REG_EN",
+      "13": "GND",
+      "14": null,
+      "15": "GND"
+    }
+  },
+  "U3": {
+    "mpn": "W25Q128JVSIQ",
+    "value": "W25Q128JVSIQ",
+    "pins": {
+      "1": "QSPI_SS",
+      "2": "QSPI_SD1",
+      "3": "QSPI_SD2",
+      "4": "GND",
+      "5": "QSPI_SD0",
+      "6": "QSPI_SCLK",
+      "7": "QSPI_SD3",
+      "8": "3V3"
+    }
+  },
+  "U4": {
+    "mpn": "ESP32-C3-MINI-1-N4",
+    "value": "ESP32-C3-MINI-1-N4",
+    "pins": {
+      "1": "GND",
+      "2": "GND",
+      "3": "3V3",
+      "4": null,
+      "5": "WIFI_IO2",
+      "6": null,
+      "7": null,
+      "8": "WIFI_EN",
+      "9": null,
+      "10": null,
+      "11": "GND",
+      "12": null,
+      "13": null,
+      "14": "GND",
+      "15": null,
+      "16": null,
+      "17": null,
+      "18": null,
+      "19": null,
+      "20": null,
+      "21": null,
+      "22": "WIFI_IO8",
+      "23": "WIFI_BOOT_N",
+      "24": null,
+      "25": null,
+      "26": null,
+      "27": null,
+      "28": null,
+      "29": null,
+      "30": "WIFI_RX",
+      "31": "WIFI_TX",
+      "32": null,
+      "33": null,
+      "34": null,
+      "35": null,
+      "36": "GND",
+      "37": "GND",
+      "38": "GND",
+      "39": "GND",
+      "40": "GND",
+      "41": "GND",
+      "42": "GND",
+      "43": "GND",
+      "44": "GND",
+      "45": "GND",
+      "46": "GND",
+      "47": "GND",
+      "48": "GND",
+      "49": "GND",
+      "50": "GND",
+      "51": "GND",
+      "52": "GND",
+      "53": "GND"
+    }
+  },
+  "U5": {
+    "mpn": "LSM6DSO32TR",
+    "value": "LSM6DSO32TR",
+    "pins": {
+      "1": "IMU_MISO",
+      "2": "GND",
+      "3": "GND",
+      "4": "IMU_INT",
+      "5": "3V3",
+      "6": "GND",
+      "7": "GND",
+      "8": "3V3",
+      "9": null,
+      "10": null,
+      "11": null,
+      "12": "IMU_CS_N",
+      "13": "IMU_SCK",
+      "14": "IMU_MOSI"
+    }
+  },
+  "U6": {
+    "mpn": "BMP581",
+    "value": "BMP581",
+    "pins": {
+      "1": "3V3",
+      "2": "SCL",
+      "3": "GND",
+      "4": "SDA",
+      "5": "GND",
+      "6": "3V3",
+      "7": "BARO_INT",
+      "8": "GND",
+      "9": "GND",
+      "10": "3V3"
+    }
+  },
+  "U7": {
+    "mpn": "BQ24074RGTR",
+    "value": "BQ24074RGTR",
+    "pins": {
+      "1": "TS",
+      "2": "VBAT",
+      "3": "VBAT",
+      "4": "GND",
+      "5": "USB_EN2",
+      "6": "USB_EN1",
+      "7": "PGOOD_N",
+      "8": "GND",
+      "9": "CHG_N",
+      "10": "SYS",
+      "11": "SYS",
+      "12": "ILIM",
+      "13": "VBUS",
+      "14": null,
+      "15": null,
+      "16": "ISET",
+      "17": "GND"
+    }
+  },
+  "U8": {
+    "mpn": "TMUX1101DBVR",
+    "value": "TMUX1101DBVR",
+    "pins": {
+      "1": "VBAT_SENSE",
+      "2": "BAT_DIV",
+      "3": "GND",
+      "4": "SENSE_EN",
+      "5": "VBAT"
+    }
+  },
+  "D1": {
+    "mpn": "USBLC6-2SC6",
+    "value": "USBLC6-2SC6",
+    "pins": {
+      "1": "USB_D+",
+      "2": "GND",
+      "3": "USB_D-",
+      "4": "USB_D-",
+      "5": "VBUS",
+      "6": "USB_D+"
+    }
+  },
+  "Q1": {
+    "mpn": "PMV16XNR",
+    "value": "PMV16XNR",
+    "pins": {
+      "1": "BUZ_GATE",
+      "2": "GND",
+      "3": "BUZ_D"
+    }
+  },
+  "Q2": {
+    "mpn": "PMV16XNR",
+    "value": "PMV16XNR",
+    "pins": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS_N"
+    }
+  },
+  "Y1": {
+    "mpn": "ABM8-272-T3",
+    "value": "12MHz",
+    "pins": {
+      "1": "XIN",
+      "2": "GND",
+      "3": "XTAL_OUT",
+      "4": "GND"
+    }
+  },
+  "L1": {
+    "mpn": "AOTA-B201610S3R3-101-T",
+    "value": "3.3uH",
+    "pins": {
+      "1": "1V1",
+      "2": "VREG_LX"
+    }
+  },
+  "L2": {
+    "mpn": "XFL4020-152MEC",
+    "value": "1.5uH",
+    "pins": {
+      "1": "BB_L1",
+      "2": "BB_L2"
+    }
+  },
+  "J1": {
+    "mpn": "2171820001",
+    "value": "USB-C",
+    "pins": {
+      "A1": "GND",
+      "A4": "VBUS",
+      "A5": "CC1",
+      "A6": "USB_D+",
+      "A7": "USB_D-",
+      "A8": null,
+      "A9": "VBUS",
+      "A12": "GND",
+      "B1": "GND",
+      "B4": "VBUS",
+      "B5": "CC2",
+      "B6": "USB_D+",
+      "B7": "USB_D-",
+      "B8": null,
+      "B9": "VBUS",
+      "B12": "GND",
+      "SH1": "GND",
+      "SH2": "GND",
+      "SH3": "GND",
+      "SH4": "GND"
+    }
+  },
+  "J2": {
+    "mpn": "B2B-PH-SM4-TB(LF)(SN)",
+    "value": "JST PH",
+    "pins": {
+      "1": "VBAT",
+      "2": "GND"
+    }
+  },
+  "J3": {
+    "mpn": "FTSH-105-01-L-DV",
+    "value": "CUSTOM SWD",
+    "pins": {
+      "1": "3V3",
+      "2": "SWDIO",
+      "3": "GND",
+      "4": "SWCLK",
+      "5": "GND",
+      "6": "DBG_TX",
+      "7": "DBG_RX",
+      "8": "GPIO25",
+      "9": "GND",
+      "10": "RUN"
+    }
+  },
+  "SW1": {
+    "mpn": "TL3315NF160Q",
+    "value": "BOOT",
+    "pins": {
+      "1": "USB_BOOT",
+      "2": "USB_BOOT",
+      "3": "GND",
+      "4": "GND"
+    }
+  },
+  "SW2": {
+    "mpn": "TL3315NF160Q",
+    "value": "RUN",
+    "pins": {
+      "1": "RUN",
+      "2": "RUN",
+      "3": "GND",
+      "4": "GND"
+    }
+  },
+  "SW3": {
+    "mpn": "TDA01H0SB1R",
+    "value": "POWER",
+    "pins": {
+      "1": "SYS",
+      "2": "REG_EN"
+    }
+  },
+  "BZ1": {
+    "mpn": "PKLCS1212E4001-R1",
+    "value": "4kHz",
+    "pins": {
+      "1": "3V3",
+      "2": "BUZ_LOW"
+    }
+  },
+  "RT1": {
+    "mpn": "103AT-2",
+    "value": "10k NTC",
+    "pins": {
+      "1": "TS",
+      "2": "GND"
+    }
+  },
+  "LED1": {
+    "mpn": "HSMH-H170",
+    "value": "RED",
+    "pins": {
+      "1": "LED1_K",
+      "2": "LED1_A"
+    }
+  },
+  "LED2": {
+    "mpn": "HSMH-H170",
+    "value": "RED",
+    "pins": {
+      "1": "LED2_K",
+      "2": "LED2_A"
+    }
+  },
+  "LED3": {
+    "mpn": "HSMH-H170",
+    "value": "RED",
+    "pins": {
+      "1": "LED3_K",
+      "2": "LED3_A"
+    }
+  },
+  "LED4": {
+    "mpn": "HSMH-H170",
+    "value": "RED",
+    "pins": {
+      "1": "LED4_K",
+      "2": "LED4_A"
+    }
+  },
+  "R2": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "XTAL_OUT",
+      "2": "XOUT"
+    }
+  },
+  "R6": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "USB_BOOT",
+      "2": "QSPI_SS"
+    }
+  },
+  "R11": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "LED1_K",
+      "2": "GND"
+    }
+  },
+  "R12": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "LED2_K",
+      "2": "GND"
+    }
+  },
+  "R13": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "LED3_K",
+      "2": "GND"
+    }
+  },
+  "R14": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "LED4_K",
+      "2": "GND"
+    }
+  },
+  "R41": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "BUZ_PWM",
+      "2": "BUZ_GATE"
+    }
+  },
+  "R43": {
+    "mpn": "RC0402FR-071KL",
+    "value": "1k",
+    "pins": {
+      "1": "3V3",
+      "2": "BUZ_LOW"
+    }
+  },
+  "R3": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "RUN"
+    }
+  },
+  "R4": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "QSPI_SS"
+    }
+  },
+  "R17": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "IMU_CS_N",
+      "2": "3V3"
+    }
+  },
+  "R27": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "USB_EN1",
+      "2": "GND"
+    }
+  },
+  "R28": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "USB_EN2",
+      "2": "GND"
+    }
+  },
+  "R29": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "PGOOD_N"
+    }
+  },
+  "R30": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "CHG_N"
+    }
+  },
+  "R32": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "WIFI_CTL",
+      "2": "WIFI_EN"
+    }
+  },
+  "R34": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "WIFI_IO2"
+    }
+  },
+  "R35": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "WIFI_IO8"
+    }
+  },
+  "R36": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "WIFI_BOOT_N"
+    }
+  },
+  "R40": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "SENSE_EN",
+      "2": "GND"
+    }
+  },
+  "R45": {
+    "mpn": "RC0402FR-0710KL",
+    "value": "10k",
+    "pins": {
+      "1": "3V3",
+      "2": "VBUS_N"
+    }
+  },
+  "R5": {
+    "mpn": "RC0402FR-0733RL",
+    "value": "33",
+    "pins": {
+      "1": "VREG_AVDD",
+      "2": "3V3"
+    }
+  },
+  "R7": {
+    "mpn": "CRCW040227R0FKEDC",
+    "value": "27",
+    "pins": {
+      "1": "USB_D+",
+      "2": "USB_DP_MCU"
+    }
+  },
+  "R8": {
+    "mpn": "CRCW040227R0FKEDC",
+    "value": "27",
+    "pins": {
+      "1": "USB_D-",
+      "2": "USB_DM_MCU"
+    }
+  },
+  "R21": {
+    "mpn": "RC0402FR-072K2L",
+    "value": "2.2k",
+    "pins": {
+      "1": "SCL",
+      "2": "3V3"
+    }
+  },
+  "R22": {
+    "mpn": "RC0402FR-072K2L",
+    "value": "2.2k",
+    "pins": {
+      "1": "SDA",
+      "2": "3V3"
+    }
+  },
+  "R23": {
+    "mpn": "RC0402FR-075K1L",
+    "value": "5.1k",
+    "pins": {
+      "1": "CC1",
+      "2": "GND"
+    }
+  },
+  "R24": {
+    "mpn": "RC0402FR-075K1L",
+    "value": "5.1k",
+    "pins": {
+      "1": "CC2",
+      "2": "GND"
+    }
+  },
+  "R25": {
+    "mpn": "RC0402FR-074K32L",
+    "value": "4.32k",
+    "pins": {
+      "1": "ISET",
+      "2": "GND"
+    }
+  },
+  "R26": {
+    "mpn": "RC0402FR-073K9L",
+    "value": "3.9k",
+    "pins": {
+      "1": "ILIM",
+      "2": "GND"
+    }
+  },
+  "R31": {
+    "mpn": "RC0402FR-07100KL",
+    "value": "100k",
+    "pins": {
+      "1": "REG_EN",
+      "2": "GND"
+    }
+  },
+  "R33": {
+    "mpn": "RC0402FR-07100KL",
+    "value": "100k",
+    "pins": {
+      "1": "WIFI_EN",
+      "2": "GND"
+    }
+  },
+  "R42": {
+    "mpn": "RC0402FR-07100KL",
+    "value": "100k",
+    "pins": {
+      "1": "BUZ_GATE",
+      "2": "GND"
+    }
+  },
+  "R46": {
+    "mpn": "RC0402FR-07100KL",
+    "value": "100k",
+    "pins": {
+      "1": "VBUS",
+      "2": "GND"
+    }
+  },
+  "R37": {
+    "mpn": "RC0402FR-07220KL",
+    "value": "220k",
+    "pins": {
+      "1": "VBAT",
+      "2": "BAT_DIV"
+    }
+  },
+  "R38": {
+    "mpn": "RC0402FR-07220KL",
+    "value": "220k",
+    "pins": {
+      "1": "BAT_DIV",
+      "2": "GND"
+    }
+  },
+  "R39": {
+    "mpn": "RC0402FR-07220KL",
+    "value": "220k",
+    "pins": {
+      "1": "VBAT_SENSE",
+      "2": "GND"
+    }
+  },
+  "R44": {
+    "mpn": "RC0402FR-07100RL",
+    "value": "100",
+    "pins": {
+      "1": "BUZ_D",
+      "2": "BUZ_LOW"
+    }
+  },
+  "C1": {
+    "mpn": "GRM188R61A475KE15D",
+    "value": "4.7u",
+    "pins": {
+      "1": "VBUS",
+      "2": "GND"
+    }
+  },
+  "C2": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C3": {
+    "mpn": "GRM1555C1H150JA01D",
+    "value": "15p",
+    "pins": {
+      "1": "GND",
+      "2": "XIN"
+    }
+  },
+  "C4": {
+    "mpn": "GRM1555C1H150JA01D",
+    "value": "15p",
+    "pins": {
+      "1": "GND",
+      "2": "XTAL_OUT"
+    }
+  },
+  "C5": {
+    "mpn": "GRM21BR61A106KE19L",
+    "value": "10u",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C6": {
+    "mpn": "CL05A475KQ5NRNC",
+    "value": "4.7u",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C7": {
+    "mpn": "CL05A475KQ5NRNC",
+    "value": "4.7u",
+    "pins": {
+      "1": "1V1",
+      "2": "GND"
+    }
+  },
+  "C8": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "1V1"
+    }
+  },
+  "C9": {
+    "mpn": "CL05A475KQ5NRNC",
+    "value": "4.7u",
+    "pins": {
+      "1": "VREG_AVDD",
+      "2": "GND"
+    }
+  },
+  "C10": {
+    "mpn": "CL05A475KQ5NRNC",
+    "value": "4.7u",
+    "pins": {
+      "1": "1V1",
+      "2": "GND"
+    }
+  },
+  "C11": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "1V1"
+    }
+  },
+  "C12": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C13": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C14": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C15": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C16": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C17": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C18": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C19": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C20": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "1V1"
+    }
+  },
+  "C21": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C22": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C23": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "GND",
+      "2": "3V3"
+    }
+  },
+  "C24": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C25": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C26": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C27": {
+    "mpn": "GRM21BR61A226ME44L",
+    "value": "22u",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C28": {
+    "mpn": "GRM188R61A105KA61D",
+    "value": "1u",
+    "pins": {
+      "1": "WIFI_EN",
+      "2": "GND"
+    }
+  },
+  "C29": {
+    "mpn": "GRM21BR61A106KE19L",
+    "value": "10u",
+    "pins": {
+      "1": "SYS",
+      "2": "GND"
+    }
+  },
+  "C30": {
+    "mpn": "GRM21BR61A106KE19L",
+    "value": "10u",
+    "pins": {
+      "1": "SYS",
+      "2": "GND"
+    }
+  },
+  "C31": {
+    "mpn": "GRM21BR61A226ME44L",
+    "value": "22u",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C32": {
+    "mpn": "GRM21BR61A226ME44L",
+    "value": "22u",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C33": {
+    "mpn": "GRM21BR61A226ME44L",
+    "value": "22u",
+    "pins": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "C34": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "VINA",
+      "2": "GND"
+    }
+  },
+  "C35": {
+    "mpn": "GRM21BR61A226ME44L",
+    "value": "22u",
+    "pins": {
+      "1": "VBAT",
+      "2": "GND"
+    }
+  },
+  "C36": {
+    "mpn": "GRM21BR61A106KE19L",
+    "value": "10u",
+    "pins": {
+      "1": "SYS",
+      "2": "GND"
+    }
+  },
+  "C37": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "VBAT",
+      "2": "GND"
+    }
+  },
+  "C38": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "BAT_DIV",
+      "2": "GND"
+    }
+  },
+  "C39": {
+    "mpn": "CL05B104KP5NNNC",
+    "value": "100n",
+    "pins": {
+      "1": "RUN",
+      "2": "GND"
+    }
+  },
+  "R47": {
+    "mpn": "0402WGF1004TCE",
+    "value": "1M",
+    "pins": {
+      "1": "3V3",
+      "2": "BB_FB"
+    }
+  },
+  "R48": {
+    "mpn": "RC0402FR-07180KL",
+    "value": "180k",
+    "pins": {
+      "1": "BB_FB",
+      "2": "GND"
+    }
+  }
+}
