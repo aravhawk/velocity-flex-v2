@@ -1,0 +1,13 @@
+(stackup
+  (layer "F.SilkS" (type "Top Silk Screen") (color "White"))
+  (layer "F.Paste" (type "Top Solder Paste"))
+  (layer "F.Mask" (type "Top Solder Mask") (color "#D89721AF") (thickness 0.05) (material "PI 25um + adhesive 25um") (epsilon_r 2.9))
+  (layer "F.Cu" (type "copper") (thickness 0.018))
+  (layer "dielectric 1" (type "core") (thickness 0.05) (material "Polyimide") (epsilon_r 3.3) (loss_tangent 0.008))
+  (layer "B.Cu" (type "copper") (thickness 0.018))
+  (layer "B.Mask" (type "Bottom Solder Mask") (color "#D89721AF") (thickness 0.05) (material "PI 25um + adhesive 25um") (epsilon_r 2.9))
+  (layer "B.Paste" (type "Bottom Solder Paste"))
+  (layer "B.SilkS" (type "Bottom Silk Screen") (color "White"))
+  (copper_finish "ENIG")
+  (dielectric_constraints no)
+)

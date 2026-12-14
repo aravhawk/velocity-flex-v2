@@ -6,8 +6,8 @@ Use Standard PCBA for the [IMU](https://jlcpcb.com/partdetail/C1864162), [barome
 
 | Build | Board components | Remote NTC | Total | Per logger |
 | --- | ---: | ---: | ---: | ---: |
-| 1 | 35.3554 | 0.6800 | 36.0354 | 36.0354 |
-| 5 | 174.5550 | 2.9900 | 177.5450 | 35.5090 |
+| 1 | 35.3554 | 0.0935 | 35.4489 | 35.4489 |
+| 5 | 174.5550 | 0.4675 | 175.0225 | 35.0045 |
 
 Prices use the published tier for the combined quantity of each part, including ten switches and twenty LEDs for five units. They exclude PCB fabrication, assembly, setup, inspection, attrition, purchase minimums, freight, duties, tax and accessories such as batteries and wiring. A checkout quote could differ substantially.
 
@@ -20,9 +20,9 @@ Public JLCPCB pages checked 2026-12-14 UTC. The priced list gives the retrieval 
 | U1 | [C42411118](https://jlcpcb.com/partdetail/C42411118) has 7,178 RP2350A with unspecified stepping. The [A4 assembly record](https://jlcpcb.com/partdetail/JLCPCBAssembly-RP2350AA4/C9900206085) has zero. | $1.3137 at JLC. Confirm A4 against incoming lot. |
 | U2 | [TPS63021](https://jlcpcb.com/partdetail/C202140) showed zero. [TPS63020](https://jlcpcb.com/partdetail/C15483) showed 14,826. | $0.9787. Adjustable version with R47 and R48 per TI table 3. |
 | U4 | [N4X](https://jlcpcb.com/partdetail/C9900263492) showed zero. [N4](https://jlcpcb.com/partdetail/C2838502) showed 20,986. | $3.1207. Same antenna and pinout, older NRND module. Re-evaluate for volume builds. |
-| RT1 | [C5346323](https://jlcpcb.com/partdetail/C5346323) has zero. | [DigiKey 103AT-2](https://www.digikey.com/en/products/detail/semitec-usa-corp/103AT-2/16579059), $0.68 single or $0.598 each at five. Install separately. |
+| RT1 | [C5346323](https://jlcpcb.com/partdetail/C5346323) has zero. | [C394020](https://jlcpcb.com/partdetail/C394020) MF52B 103F3435-100 has 8,907. $0.0935 each. Install separately and qualify the thermal response and cutoff window with the selected cell. |
 
-DigiKey RT1 figure is an indexed estimate. Recheck before purchase. No stock reserved.
+RT1 is a leaded 10 kΩ 3435 K NTC. The assembly library price is a budget allowance for off-board sourcing. Confirm loose-part availability and the complete resistance curve before purchase. No stock reserved.
 
 - [D1](https://jlcpcb.com/partdetail/C7519) and [L1](https://jlcpcb.com/partdetail/C42411119) showed 4,493 and 1,267 stock respectively but zero presale. Confirm availability at assembly. [LED1–4](https://jlcpcb.com/partdetail/C5354746) had 73 against 20 required for five.
 - [J1](https://jlcpcb.com/partdetail/C3197815) is marked SMT with a Plugin package. Confirm solder coverage of its four through-hole shield tabs. [J3](https://jlcpcb.com/partdetail/C448647) uses Samtec's -K-TR pick pad and tape/reel option on the specified header.
@@ -45,4 +45,4 @@ C6, C7, C9 and C10 retain the specified 0402 4.7 µF part. The alternates preser
 
 ## Reproduction
 
-Run `python tools/bom.py` from the project root. It reads [design.json](../design.json) and the [dated catalog snapshot](../tools/sourcing.csv) offline. Refresh the snapshot and distributor estimates before repricing. The [JLCPCB BOM guide](https://jlcpcb.com/help/article/how-to-generate-the-bom-and-centroid-file-from-kicad) describes the import columns. No upload or assembly validation was performed.
+Run `python tools/bom.py` from the project root. It reads [design.json](../design.json) and the [dated catalog snapshot](../tools/sourcing.csv) offline. Refresh the snapshot before repricing. The [JLCPCB BOM guide](https://jlcpcb.com/help/article/how-to-generate-the-bom-and-centroid-file-from-kicad) describes the import columns. No upload or assembly validation was performed.
