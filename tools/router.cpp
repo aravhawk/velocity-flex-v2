@@ -1,4 +1,4 @@
-// 50 um negotiated-congestion escape router. Fixed copper and pad constraints
+// Negotiated-congestion escape router on a 0.05 mm XY grid. Fixed copper and pad constraints
 // are immutable. Each net is re-grown as a tree in its own stiffened region.
 #include <bits/stdc++.h>
 using namespace std;

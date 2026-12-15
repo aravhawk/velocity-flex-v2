@@ -2,20 +2,18 @@
 
 VELOCITY FLEX is an RP2350-based flex flight computer for model rockets. The 43 × 41 mm board logs flight data on a two-layer polyimide circuit.
 
-**Revision 3** passes ERC, DRC and schematic parity. Physical validation, supplier review and live DigiKey inventory confirmation are pending.
+**Revision 4** is the five-board fabrication release. [ERC](reports/erc.rpt), [DRC and parity](reports/drc.rpt) and the [manufacturing file checks](reports/export.txt) pass. The hardware has yet to be tested. Confirm the grouped coverlay openings, stiffener placement and bend with the fabricator. Check one assembly before populating the rest.
 
-Two FR4-stiffened islands share an 8.5 mm static hinge. The [fit model](docs/fit.md) uses a 3 mm inside bend radius for BT-50 and 8 mm for BT-60. [Formed sections on page 3](fab/assembly.pdf) show the estimated fit in 24.8 mm and 41.6 mm bores. Use external protected 1S power and charge externally. The USB pads carry data and sense VBUS. See [changes from 2024 and revision 2](NOTES.md).
+Two rear FR4 plates leave an 8.5 mm static hinge. The [fit model](docs/fit.md) and [formed sections](fab/assembly.pdf) use R3 for BT-50 (24.8 mm bore) and R8 for BT-60 (41.6 mm). Use a protected 1S pack with an external disconnect and charger. The USB pads carry data and sense VBUS. [Revision history](NOTES.md) · [First-board checks](docs/electrical.md)
 
 ![KiCad render of VELOCITY FLEX](renders/3d.png)
 
 ## Fabrication and hand assembly
 
-Arav Jain hand-assembled revision 3 from bare flex PCBs.
-
-1. Review the [fabrication notes](docs/fabrication.md) with the fabricator. The two-layer board uses a 50 µm polyimide core, 0.19 mm nominal flex thickness, 0.40 mm rear FR4 stiffeners, 0.10/0.10 mm minimum trace/space and a 0.20 mm minimum drill.
-2. Use the [Gerber ZIP](fab/velocity-flex-v2-gerbers.zip) with the **separate [rear stiffener Gerber](fab/velocity-flex-v2-B_FR4_0.40.gbr)** and [assembly drawing](fab/assembly.pdf). Confirm the bend and stiffener transitions before fabrication.
-3. Source parts from the [DigiKey BOM](fab/BOM.csv). Use the Qty column for one board. Keep the board flat and supported while soldering, and check orientation against the drawing and [placement file](fab/CPL.csv).
-4. Inspect the joints and check for shorts before applying power. Verify the fit on a coupon before forming the hinge once, with components facing inward and both islands flat.
+1. Use the [quote sheet](docs/quote.md) and [fabrication notes](docs/fabrication.md). Two 18 µm copper layers sandwich a 25 µm PI core. Each face has 12.5 µm yellow PI and 15 µm adhesive. Specify ENIG 1U, approximately 0.12 mm flex and 0.40 mm rear FR4.
+2. Supply the [Gerber and drill ZIP](fab/velocity-flex-v2-gerbers.zip), **separate [stiffener Gerber](fab/velocity-flex-v2-B_FR4_0.40.gbr)** and [assembly drawing](fab/assembly.pdf). Include one 0.10 mm top stencil using the supplied paste layer.
+3. Follow the [sourcing notes](docs/sourcing.md) and [priced BOM](fab/priced.csv). Verify A4 silicon for U1 and the winding dot on L1. Compare [placements](fab/CPL.csv) to the [land patterns](docs/footprints.md) and drawing.
+4. Support the board flat during printing and reflow. Inspect the hidden joints and test on a current-limited supply. Qualify a coupon, then form once with parts inward. Test installed radio range and sensor offsets.
 
 ## Previous version
 
@@ -28,7 +26,7 @@ Open [velocity-flex-v2.kicad_pro](velocity-flex-v2.kicad_pro) in KiCad 9, then l
 ## Repository layout
 
 - The root contains the KiCad project, schematic, board, and design rules. Local libraries and models live in `VF.kicad_sym`, `VF.pretty/`, and `models/`.
-- [fab/](fab/) contains the [Gerber archive](fab/velocity-flex-v2-gerbers.zip), [rear stiffener layer](fab/velocity-flex-v2-B_FR4_0.40.gbr), [DigiKey BOM](fab/BOM.csv), [placement CSV](fab/CPL.csv), assembly drawing, and netlist.
+- [fab/](fab/) contains the [Gerber archive](fab/velocity-flex-v2-gerbers.zip), [rear stiffener layer](fab/velocity-flex-v2-B_FR4_0.40.gbr), [LCSC BOM](fab/BOM.csv), [placement CSV](fab/CPL.csv), assembly drawing, and netlist.
 - [docs/](docs/) includes the [schematic PDF](docs/velocity-flex-v2-schematic.pdf), [fabrication notes](docs/fabrication.md), [tube fit](docs/fit.md), [electrical details](docs/electrical.md), [sourcing notes](docs/sourcing.md) and the [JLC quote specification](docs/quote.md).
 - [tools/](tools/) contains design and export scripts. [reports/](reports/) and [renders/](renders/) contain check results and board images.
 - [Top](renders/top.png), [bottom](renders/bottom.png) and [perspective](renders/3d.png) show the flat board before adding rear stiffeners and wiring. Some models are approximate.
@@ -43,7 +41,7 @@ tools/release.sh
 tools/render.sh
 ```
 
-The first command rewrites the schematic and layout from [design.json](design.json), [placement](tools/placement.py), [fixed routing](tools/fixed.py), [reviewed routes](tools/routes.txt) and [stitching](tools/stitches.txt). It exports plots only after ERC, netlist comparison and DRC pass. The final audit checks the generated coverlay, via and bend restrictions, BOM counts, placement and archive. Timestamps and KiCad UUIDs can change. Save manual edits separately before regeneration. The sourcing snapshot is offline and time-sensitive.
+The first command rewrites the schematic and layout from [design.json](design.json), [placement](tools/placement.py), [fixed routing](tools/fixed.py), [reviewed routes](tools/routes.txt) and [stitching](tools/stitches.txt). It exports plots only after ERC, netlist comparison and DRC pass. The final audit checks the generated coverlay, via and bend restrictions, BOM counts, placement and archive. Timestamps and KiCad UUIDs can change. Save manual edits separately before regeneration. Regeneration uses the dated [LCSC snapshot](tools/lcsc.csv) offline. Refresh prices and stock before buying.
 
 The optional land generators are [lands.py](tools/lands.py) and [logger_footprints.py](tools/logger_footprints.py). Regenerating stock-derived lands requires KICAD9_FOOTPRINT_DIR. [models.py](tools/models.py) builds the custom package illustrations. The development [router](tools/router.cpp) reads pad groups from [prepare.py](tools/prepare.py) and writes candidate paths under build. The released routing includes manual corrections and stays separate.
 
