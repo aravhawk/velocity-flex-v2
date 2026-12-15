@@ -35,8 +35,12 @@ def local(p):
 
 b = k.BOARD()
 b.SetCopperLayerCount(2)
+title = k.TITLE_BLOCK()
+title.SetTitle("VELOCITY FLEX 2350")
+title.SetRevision("4")
+b.SetTitleBlock(title)
 ds = b.GetDesignSettings()
-ds.SetBoardThickness(mm(0.186))
+ds.SetBoardThickness(mm(0.116))
 ds.m_MinClearance = mm(0.1)
 ds.m_CopperEdgeClearance = mm(0.3)
 ds.m_SolderMaskExpansion = mm(0.1)
@@ -276,12 +280,12 @@ def zone(z, name, coords, style="plane", clear=0.23):
     poly.NewOutline()
     for pt in coords:
         poly.Append(xy(*pt))
-    if style in ["bend", "rf"]:
+    if style in ["bend", "rf", "no-fill"]:
         a.SetIsRuleArea(True)
         a.SetDoNotAllowTracks(style == "rf")
         a.SetDoNotAllowCopperPour(True)
         a.SetDoNotAllowVias(True)
-        a.SetDoNotAllowPads(True)
+        a.SetDoNotAllowPads(style != "no-fill")
         a.SetDoNotAllowFootprints(style == "bend")
     else:
         a.SetNet(nets["GND"])
@@ -295,6 +299,10 @@ def rect(t, bottom, x=0.45, u=42.55):
     return [(x, t), (u, t), (u, bottom), (x, bottom)]
 
 
+# Keep stray top metal out of the MEMS cavities and the regulator winding.
+zone(k.F_Cu, "IMU clearance", rect(22.18, 25.22, 1.18, 3.72), "no-fill")
+zone(k.F_Cu, "Barometer clearance", rect(29.05, 31.25, 2.25, 4.45), "no-fill")
+zone(k.F_Cu, "Core inductor clearance", rect(9.95, 11.9, 10.9, 13.1), "no-fill")
 for z in (k.F_Cu, k.B_Cu):
     zone(z, "Flex • only continuous traces", rect(0, 41, 18, 26.5), "bend")
     zone(z, "Module antenna • no host copper", rect(34.45, 41, 26.5, 43), "rf")
@@ -302,13 +310,13 @@ for z in (k.F_Cu, k.B_Cu):
         z,
         "Processor return",
         rect(0.45, 40.55, 0.45, 17.85),
-        clear=0.25 if z == k.F_Cu else 0.11,
+        clear=0.285 if z == k.F_Cu else 0.11,
     )
     zone(
         z,
         "Power and radio return",
         rect(0.45, 34.32, 26.65, 42.55),
-        clear=0.25 if z == k.F_Cu else 0.11,
+        clear=0.285 if z == k.F_Cu else 0.11,
     )
 b.BuildConnectivity()
 save()

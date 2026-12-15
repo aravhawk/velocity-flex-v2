@@ -1,11 +1,18 @@
-# Velocity Flex 2350 · revision 3
+# Velocity Flex 2350 · revision 4
 
-**43 × 41 mm flat.** The original 43 × 43 mm layout had parts outside its outline. Revision 2 kept the width and stacked the main electronics, a 10 mm hinge, a separate radio island and the antenna clearance end to end, taking the length to 80 mm. Revision 3 places the islands side by side and cuts the flat area by 48.75% from revision 2.
+The 43 × 41 mm outline and two flat islands carry over from revision 3. Use the [revision 4 quote sheet](docs/quote.md), [BOM](fab/BOM.csv), [Gerbers](fab/velocity-flex-v2-gerbers.zip) and separate [rear FR4 layer](fab/velocity-flex-v2-B_FR4_0.40.gbr) together.
 
-- The 18 mm processor side and 16.5 mm power/radio side stay flat. A bare 8.5 mm strip bends between them, with 13 curved conductors on one face and no vias, parts or pours. Teardrops reinforce selected joints off the bend. Form once, parts inward, with the 41 mm length along the tube.
-- The provisional minimum inside radius is 3 mm. [Modelled sections](fab/assembly.pdf) on page 3 fit 24.8 mm and 41.6 mm bores at R3 and R8. Confirm the tight transition with JLC and a physical coupon. The [fit analysis](docs/fit.md) excludes battery, harness and mounting hardware.
-- Bare service pads replace USB-C, JST-PH and the debug header. BOOT and RUN use grounded probe contacts in place of buttons. The power switch, charger, USB power path, NTC and piezo were removed. Supply a protected 1S cell through an external disconnect and charge externally. **USB data requires battery power. No reverse-polarity protection.**
-- The 2024 5 V regulator mismatch is resolved by a fixed 3.3 V TPS63021. All 22 radio ground pins share GND. GP21–24 each drive a complete LED path through 1 kΩ. BOOT reaches flash select through 1 kΩ and RUN has its own pull-up and reset capacitor.
-- The obsolete, miswired MPU-9250 is replaced by the SPI LSM6DSO32X with INT1 and ±32 g range. It has no magnetometer. BMP581 measures pressure. The former sub-3-mil gaps are replaced by a 0.10 mm minimum and additional rules for exposed pads and coverlay.
+| Consequence | Finding and change |
+| --- | --- |
+| High, possible electrical damage | The bare battery pads had no protection against swapped leads. Q1 now blocks a reversed cell on an otherwise unpowered board. A protected pack and external disconnect are still required. |
+| High, assembly yield | A ground pour reached a shared flash opening. Other windows lacked clearance. The plot check now includes the filled ground polygons and the board gives them more clearance. |
+| High, sensor performance and soldering | A via and routing under the IMU, traces under the pressure sensor and exposed copper between lands conflicted with the package guidance. Both sensor escapes changed. Top pours and vias are excluded. The IMU stencil now prints 81% of land area. |
+| Medium, measurement | The disabled battery monitor left a divider drawing current. Its high source impedance also made the reading sampling-rate dependent. The switch now feeds a lower-resistance divider with a reservoir at the ADC node. |
+| Medium, power and assembly margin | Shortened the VINA bypass loop, improved the core regulator ground return, cleared the inductor area and reduced the module centre-pad paste to limit float. |
+| High, wrong build or unavailable parts | Updated the stack, formed sections and fab data to the quoted process. Changed purchasing lines with missing or depleted stock, matched the placement file, and included supplier minimums. |
 
-The [checks](reports/export.txt) cover the design files. Fabricator review, stock confirmation, firmware and a populated prototype remain outstanding.
+The [electrical checks](docs/electrical.md) and [fit analysis](docs/fit.md) define the first-board tests. Neither the hinge nor radio performance in the folded assembly has been qualified.
+
+## Earlier versions
+
+Revision 2 extended the original 43 × 43 mm board to 80 mm to fit the components. Revision 3 arranged the islands side by side. It introduced the fixed 3.3 V supply, SPI motion sensor, pressure sensor and bare service contacts. The power switch and charger remain external. This board records measurements only.

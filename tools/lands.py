@@ -12,6 +12,7 @@ parts = json.load(open("design.json"))
 names = {
     "U1": "Package_DFN_QFN/QFN-60-1EP_7x7mm_P0.4mm_EP3.4x3.4mm",
     "D1": "Package_TO_SOT_SMD/SOT-23-6",
+    "Q1": "Package_TO_SOT_SMD/SOT-23",
     "Q2": "Package_TO_SOT_SMD/SOT-23",
     "U8": "Package_TO_SOT_SMD/SOT-23-5",
     "U3": "Package_SO/SOIC-8_5.3x5.3mm_P1.27mm",
@@ -46,7 +47,7 @@ for ref, name in names.items():
         data = data.replace("0.48 0)", "0.585 0)").replace(
             "(size 0.56 0.62)", "(size 0.45 0.55)"
         )
-    if ref == "Q2":
+    if ref in ("Q1", "Q2"):
         # Keep outer toes, shorten the inner ends to leave 0.5 mm coverlay.
         data = data.replace("0.9375 ", "0.9875 ").replace("1.475 0.6", "1.375 0.6")
     if ref == "L1":

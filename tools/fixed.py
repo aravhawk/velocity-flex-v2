@@ -109,7 +109,27 @@ line("VBAT", 0.25, (36.4, 10), (36.4, 10.5))
 for y in (10, 10.5):
     line("VBAT", 0.24, (36.4, y), (37.15, y))
 line("VBAT", 0.55, (37.15, 10), (37.15, 10.5), (37.5, 10.15), (38.25, 10.15))
-line("VBAT", 0.85, (38.25, 10.15), (38.25, 7.8), (37.95, 7.5), (37.95, 2.25))
+# P-channel body diode runs from the cell pad to the protected rail.
+line("CELL_P", 0.60, (37.99, 2.28), (35.7875, 2.28))
+line("VBAT", 0.60, (33.8125, 3.23), (34.5, 3.23), (35.77, 4.5), (37.25, 4.5))
+line(
+    "VBAT", 0.85, (37.25, 4.5), (37.95, 5.2), (37.95, 7.5), (38.25, 7.8), (38.25, 10.15)
+)
+via("GND", 32.7, 1.33)
+line("GND", 0.20, (32.7, 1.33), (33.8125, 1.33))
+# Switch the top of the divider so the pull-downs also discharge C38 when off.
+line("VBAT", 0.18, (30.2, 4.2), (30.25, 4.25), (31.5, 4.25))
+line("SENSE_SW", 0.15, (31.5, 5.2), (31.1, 5.6), (31.1, 6.68))
+line(
+    "VBAT_SENSE",
+    0.15,
+    (29.9, 6.8),
+    (30.5, 7.40),
+    (31.7, 7.40),
+    (32.1, 7.0),
+    (32.1, 6.68),
+)
+line("VBAT_SENSE", 0.15, (32.1, 6.68), (33.47, 6.68), (33.65, 6.5))
 
 # Longitudinal leads are flat at both stiffener edges. The two tangent arcs
 # join them with 0.40 mm lateral offset inside the unsupported strip.
@@ -151,8 +171,11 @@ line(
     "3V3",
     0.36,
     (11.3, 14.85),
-    (11.95, 14.2),
-    (14.6, 14.2),
+    (11.3, 13.6),
+    (11.9, 13.0),
+    (14.5, 13.0),
+    (14.9, 13.1),
+    (14.9, 14.5),
     (16.95, 16.55),
     (16.95, 17.95),
     z=1,
@@ -166,16 +189,11 @@ for x, y, u, v in [
 ]:
     via("GND", x, y)
     line("GND", 0.17, (x, y), (u, v))
-line(
-    "GND",
-    0.14,
-    (2.7, 22.55),
-    (2.2, 22.55),
-    (2.2, 23.45),
-    (1.95, 23.7),
-    (1.55, 23.7),
-    (1.55, 24.2),
-)
+# Escape the MEMS pads outwards. The top-side sensor centres stay clear.
+via("GND", 2.29, 21.9)
+line("GND", 0.14, (2.7, 22.55), (2.7, 22.1), (2.5, 21.9), (2.29, 21.9))
+line("GND", 0.14, (2.2, 22.55), (2.29, 21.9))
+line("GND", 0.14, (1.55, 23.7), (1.55, 24.2))
 # Use the outside of the board for BOOT, leaving the IMU ground return inward.
 line("USB_BOOT", 0.12, (1.55, 15.3), (0.69, 16.16), (0.69, 22.74), (0.75, 22.8))
 via("USB_BOOT", 0.75, 22.8)
@@ -193,3 +211,6 @@ line(
     (10.6, 39.15),
 )
 line("3V3", 0.15, (33.6, 9.5), (32.1, 9.5), (31.4, 10.2), (31.4, 12.3))
+# A short return from the core switch ground pair to the QFN exposed pad.
+via("GND", 11.8, 17.76)
+line("GND", 0.28, (11.8, 17.76), (11.1, 17.76))

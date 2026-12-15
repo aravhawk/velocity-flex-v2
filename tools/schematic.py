@@ -56,7 +56,13 @@ DATASHEETS = {
     "U4": "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf",
     "U5": "https://www.st.com/resource/en/datasheet/lsm6dso32x.pdf",
     "U6": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmp581-ds004.pdf",
-    "Q2": "https://www.onsemi.com/download/data-sheet/pdf/fdn028n20-d.pdf",
+    "Q1": "https://datasheet.lcsc.com/datasheet/pdf/fee353dd1e9e0bc90b295f14f381aa4c.pdf",
+    "Q2": "https://datasheet.lcsc.com/datasheet/pdf/130876b936da464599428c58fd8de8f6.pdf",
+    "U3": "https://datasheet.lcsc.com/datasheet/pdf/d009d960f1daec6149edaa35b7dae856.pdf",
+    "L1": "https://datasheet.lcsc.com/datasheet/pdf/0ca6a1bbc70fd13a89f7695ff7dd8558.pdf",
+    "L2": "https://www.coilcraft.com/getmedia/76c9c081-4945-4c85-9129-9356e1ad6734/xgl4020.pdf",
+    "Y1": "https://datasheet.lcsc.com/datasheet/pdf/d5520a242c89eeaef42f6496027f72da.pdf",
+    "D1": "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
     "U8": "https://www.ti.com/lit/ds/symlink/tmux1101.pdf",
 }
 
@@ -295,7 +301,7 @@ def write():
     (ROOT / "sym-lib-table").write_text(
         "(sym_lib_table\n  (version 7)\n"
         '  (lib (name "VF")(type "KiCad")(uri "${KIPRJMOD}/VF.kicad_sym")'
-        '(options "")(descr "VELOCITY FLEX 2350 v3"))\n)\n'
+        '(options "")(descr "VELOCITY FLEX 2350 v4"))\n)\n'
     )
     symbols = "\n".join(f'(symbol "{name}" {body})' for name, body in LIB)
     (ROOT / "VF.kicad_sym").write_text(f"""(kicad_symbol_lib (version 20241209)
@@ -307,7 +313,7 @@ def write():
     drawing = "\n".join(DRAWING)
     (ROOT / f"{PROJECT}.kicad_sch").write_text(f"""(kicad_sch (version 20250114)
     (generator "vf_schematic") (uuid "{uid("sheet")}") (paper "A2")
-    (title_block (title "VELOCITY FLEX 2350") (rev "3")
+    (title_block (title "VELOCITY FLEX 2350") (rev "4")
         (comment 1 "Passive instrumentation data logger"))
     (lib_symbols {cache})
     {drawing}
@@ -361,7 +367,7 @@ def mosfet(ref, x, y):
 
 def layout():
     note(13, 16, "VELOCITY FLEX   /   2350", 3.8, True)
-    note(101, 16, "PASSIVE INSTRUMENTATION DATA LOGGER     /     REV 3", 1.65, True)
+    note(101, 16, "PASSIVE INSTRUMENTATION DATA LOGGER     /     REV 4", 1.65, True)
     note(
         344,
         16,
@@ -459,8 +465,9 @@ def layout():
 
     panel(120, 126, 105, 84, "06    /    External protected 1S battery")
     block("J2", 150, 154, 5, "pBAT+ pBAT-", "1", "2")
+    block("Q1", 199, 154, 5, "iG pS pD", "1 3", "2")
     note(128, 172, "J2.1 positive, J2.2 ground. Switch and charge externally.")
-    note(128, 182, "VBAT drives converter EN. Disconnect pack for storage.")
+    note(128, 182, "Q1 P-channel drain to cell, source to protected VBAT.")
     note(128, 192, "J1 VBUS provides USB presence sensing only.")
     note(128, 202, "Do not connect USB voltage to the battery pads.")
 
@@ -479,7 +486,7 @@ def layout():
     cluster(260, 174, "L2")
     note(238, 190, "Fixed output. Sense at C31.")
     panel(340, 126, 115, 84, "08    /    Battery monitor and service port")
-    block("U8", 373, 149, 6, "bD bS vGND iSEL vVDD", "5 4 3", "2 1")
+    block("U8", 373, 149, 6, "pD pS vGND iSEL vVDD", "5 4 3", "2 1")
     cluster(433, 142, "R37 R38 R39 R40 C37 C38", 11)
     block(
         "J3",
@@ -490,7 +497,7 @@ def layout():
         "1 2 3 4 5",
         "6 7 8 9",
     )
-    note(348, 198, "J3 has nine contacts on 1.60 mm pitch.")
+    note(348, 198, "GP13 high enables VBAT/3 on GP26. Disable ADC pulls.")
     note(348, 204, "UART signals are named from the processor.")
 
     panel(12, 213, 105, 60, "09    /    Status indicators")
@@ -513,7 +520,7 @@ def layout():
     for index, (net, description) in enumerate(
         (
             ("VBUS", "USB detect at J1"),
-            ("VBAT", "Cell at J2"),
+            ("VBAT", "After Q1"),
             ("GND", "Common return"),
             ("1V1", "Core supply after L1"),
             ("VREG_AVDD", "Analog supply after R5"),

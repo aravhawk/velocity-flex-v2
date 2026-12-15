@@ -13,6 +13,8 @@ export TMPDIR="$PWD/build/tmp"
 "$P" tools/schematic.py --check --cli "$K"
 "$K" sch export netlist --format kicadxml -o build/sch.xml "$name.kicad_sch"
 "$K" sch export netlist --format kicadsexpr -o "fab/$name.net" "$name.kicad_sch"
+# Strip machine-specific absolute source and library paths from the public netlist.
+sed -E -i 's@\((source|uri) "[^"]*/@(\1 "@g' "fab/$name.net"
 "$P" tools/board.py
 "$K" pcb drc --schematic-parity --all-track-errors --severity-all --exit-code-violations -o reports/drc.rpt "$pcb"
 "$K" pcb export gerbers -o build/plots/ -l F.Mask,B.Mask,F.Paste,B.Cu,F.Cu,F.Silkscreen,Edge.Cuts --use-drill-file-origin "$pcb"

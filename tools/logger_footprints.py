@@ -20,6 +20,10 @@ def rect(x, y, w, h, layer="F.Fab"):
 
 
 def pad(n, x, y, w, h, shape="rect", layers=SMD, extra=""):
+    # Reduce the nine module EP apertures to limit float. The custom chamfer
+    # gets the same inset as its neighbours.
+    if n == 49:
+        extra += " (solder_paste_margin -0.125)"
     return (
         f'(pad "{n}" smd {shape} (at {x:g} {y:g}) (size {w:g} {h:g}) '
         f"(layers {layers}){extra})"
@@ -59,6 +63,9 @@ def write(ref, body, court, mark, items, model="", angle=0):
             f'(property "{name}" "{value}" (at 0 0) (layer "F.Fab") '
             "(hide yes) (effects (font (size 0.6 0.6) (thickness 0.1))))"
         )
+    if ref == "U5":
+        # ST TN0018 §3.3 calls for 70–90% area on signal lands.
+        lines.append("(solder_paste_margin_ratio -0.05)")
     lines.extend(items)
     if model:
         lib, part = model.split("/")

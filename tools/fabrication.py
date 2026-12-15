@@ -14,7 +14,7 @@ from shapely.geometry import box
 fab = Path("fab")
 with open("fab/BOM.csv") as src:
     lookup = {
-        r: (row["DigiKey Part Number"], row["Manufacturer Part Number"])
+        r: (row["LCSC Part #"], row["Manufacturer Part Number"])
         for row in csv.DictReader(src)
         for r in row["Designator"].split(",")
     }
@@ -27,7 +27,7 @@ with open("build/pos.csv") as src, (fab / "CPL.csv").open("w", newline="") as ds
             "Mid Y",
             "Layer",
             "Rotation",
-            "DigiKey Part Number",
+            "LCSC Part #",
             "Manufacturer Part Number",
         ]
     )
@@ -61,7 +61,7 @@ for line in open("build/pads"):
     pads[ref].append((pin, x, y, w, h))
 with (fab / "velocity-flex-v2-B_FR4_0.40.gbr").open("w") as out:
     print(
-        "G04 BACK FR4 STIFFENERS 0.40mm TOP VIEW - DARK IS MATERIAL*\n%FSLAX46Y46*%\n%MOMM*%\nG01*",
+        "G04 REV 4 BACK FR4 STIFFENERS 0.40mm TOP VIEW - DARK IS MATERIAL*\n%FSLAX46Y46*%\n%MOMM*%\n%ADD10C,0.050000*%\nD10*\nG01*",
         file=out,
     )
     for polarity, polygons in [("D", plates)]:
@@ -115,7 +115,7 @@ def item(x, top, title, *lines):
 
 for page, title in enumerate(("Reinforcement and forming", "Component placement"), 1):
     text(
-        42, 838, "JRLS.SPACE    /    VELOCITY FLEX 2350    /    REV 03", 10, blue, True
+        42, 838, "JRLS.SPACE    /    VELOCITY FLEX 2350    /    REV 04", 10, blue, True
     )
     text(636, 838, f"{page}   /   3", 10, blue, True, True)
     text(42, 800, title, 21, ink, True)
@@ -162,9 +162,9 @@ for page, title in enumerate(("Reinforcement and forming", "Component placement"
             350,
             207,
             "Layer build",
-            "Two layers of 18 um Cu on a 50 um PI core.",
-            "Both faces use 25 um yellow PI and 25 um adhesive.",
-            "Nominal 0.19 mm flex. ENIG, white top legend.",
+            "Two layers of 18 um Cu on a 25 um PI core.",
+            "Both faces use 12.5 um yellow PI and 15 um adhesive.",
+            "Nominal 0.12 mm flex. ENIG 1U, white top legend.",
             "Review grouped openings and fully covered vias.",
         )
         item(
@@ -220,7 +220,7 @@ for page, title in enumerate(("Reinforcement and forming", "Component placement"
             "J1 and J2    /    Left to right",
             "J1   GND, USB D+, USB D-, VBUS sense only.",
             "J2   Protected 1S positive, ground. Check polarity.",
-            "External charging and switching only.",
+            "Q1 guards against reversal. Switch and charge off-board.",
             "L1 dot on the left at 1V1. LED cathodes face down.",
         )
         item(
@@ -237,7 +237,7 @@ for page, title in enumerate(("Reinforcement and forming", "Component placement"
             112,
             "Assembly",
             "Red dots indicate pad 1. Match polarity before reflow.",
-            "Use the top paste layer and a flat carrier.",
+            "0.10 mm top stencil, flat carrier, single reflow.",
             "Check underside joints by X-ray. Keep U6 port clear.",
             "J1, J2 and J3 are integral pads without paste.",
         )
@@ -253,7 +253,7 @@ for page, title in enumerate(("Reinforcement and forming", "Component placement"
     c.showPage()
 
 # Use the same section and circle centres as the independent fit report.
-text(42, 838, "JRLS.SPACE    /    VELOCITY FLEX 2350    /    REV 03", 10, blue, True)
+text(42, 838, "JRLS.SPACE    /    VELOCITY FLEX 2350    /    REV 04", 10, blue, True)
 text(636, 838, "3   /   3", 10, blue, True, True)
 text(42, 800, "Two static installation options", 21, ink, True)
 text(
@@ -330,7 +330,7 @@ for tube, bore, inner, lead, y in (
     )
 for xx, lab, color in [
     (42, "Parts envelope, 2.80 mm", "#78c5b6"),
-    (250, "Flex, 0.19 mm", "#c47d07"),
+    (250, "Flex, 0.12 mm", "#c47d07"),
     (412, "Rear FR4, 0.40 mm", ink),
 ]:
     c.setFillColor(HexColor(color))

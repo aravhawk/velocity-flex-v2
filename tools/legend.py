@@ -37,9 +37,10 @@ def draw(k, b, xy, vec, mm, shape, outline):
         (7, 26.65),
         (10.44, 10.45),
         (32.65, 5.25),
+        (32.65, 1.33),
     ]:
         mark(x, y, 0.18)
-    for x, sign in [(37.95, "+"), (40.95, "-")]:
+    for x, sign in [(37.99, "+"), (40.99, "-")]:
         text(x, 4.65, sign, 1.25, 1)
     text(39.45, 6.05, "1S", 1)
     for i, tag in enumerate(("G", "+", "-", "V")):
@@ -49,5 +50,5 @@ def draw(k, b, xy, vec, mm, shape, outline):
     for x in (6.9, 9.65, 12.4, 15.15):
         shape([(x - 0.65, 34.9), (x + 0.65, 34.9)], k.F_SilkS, 0.17)
     text(39.8, 15.0, "VF2350", 1.12, 0.79, 90)
-    text(41.35, 15, "REV 3", 1, 0.82, 90)
+    text(41.35, 15, "REV 4", 1, 0.82, 90)
     text(28.35, 14.4, "JRLS", 1, 0.8, 90)

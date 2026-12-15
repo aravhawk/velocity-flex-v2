@@ -5,11 +5,13 @@ import json
 import re
 from collections import Counter, defaultdict
 from decimal import Decimal
+from math import cos, radians, sin
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pcbnew as k
 from shapely import LineString, Point, Polygon, STRtree, box, union_all
+from fit import Board
 
 assert __debug__, "Run with assertions enabled"
 name = "velocity-flex-v2"
@@ -26,13 +28,79 @@ def read_csv(part):
 parts = json.loads(Path("design.json").read_text())
 pins = {r + "." + p: n for r, part in parts.items() for p, n in part["pins"].items()}
 nets = Counter(pins.values())
-assert len(parts) == 80 and len(pins) == 328 and nets.pop(None) == 36
-assert len(nets) == 57 and min(nets.values()) >= 2
+assert len(parts) == 81 and len(pins) == 331 and nets.pop(None) == 36
+assert len(nets) == 58 and min(nets.values()) >= 2
 assert Counter(parts["U4"]["pins"].values())["GND"] == 22
 assert parts["L1"]["pins"] == {"1": "1V1", "2": "VREG_LX"}
-assert parts["J2"]["pins"] == {"1": "VBAT", "2": "GND"}
+assert parts["J2"]["pins"] == {"1": "CELL_P", "2": "GND"}
 assert parts["U2"]["pins"]["3"] == "3V3" and parts["U2"]["mpn"] == "TPS63021DSJT"
-report.append("80 footprints | 328 logical terminals | 57 named nets | 36 separate NCs")
+# Pin order from the package drawings, independent of schematic generation.
+for ref, order in {
+    "Q1": "GND VBAT CELL_P",
+    "Q2": "VBUS GND VBUS_N",
+    "D1": "USB_D+ GND USB_D- USB_D- VBUS USB_D+",
+    "J1": "GND USB_D+ USB_D- VBUS",
+    "J3": "3V3 DBG_TX DBG_RX SWCLK SWDIO USB_BOOT GND RUN GPIO25",
+    "U2": "VINA GND 3V3 3V3 3V3 BB_L2 BB_L2 BB_L1 BB_L1 VBAT VBAT VBAT GND - GND",
+    "U3": "QSPI_SS QSPI_SD1 QSPI_SD2 GND QSPI_SD0 QSPI_SCLK QSPI_SD3 3V3",
+    "U5": "IMU_MISO GND GND IMU_INT 3V3 GND GND 3V3 - - - IMU_CS_N IMU_SCK IMU_MOSI",
+    "U6": "3V3 SCL GND SDA GND 3V3 BARO_INT GND GND 3V3",
+    "U8": "SENSE_SW VBAT GND SENSE_EN VBAT",
+    "Y1": "XIN GND XTAL_OUT GND",
+    "R37": "SENSE_SW VBAT_SENSE",
+    "R38": "VBAT_SENSE GND",
+    "R39": "VBAT_SENSE GND",
+    "C38": "VBAT_SENSE GND",
+    "C34": "VINA GND",
+    "R40": "SENSE_EN GND",
+    "R7": "USB_D+ USB_DP_MCU",
+    "R8": "USB_D- USB_DM_MCU",
+}.items():
+    assert parts[ref]["pins"] == {
+        str(i): None if n == "-" else n for i, n in enumerate(order.split(), 1)
+    }, ref
+for ref, value in {
+    "R7": "27",
+    "R8": "27",
+    "R37": "2.2k",
+    "R38": "2.2k",
+    "R39": "2.2k",
+    "R40": "10k",
+    "C38": "100n",
+    "C34": "100n",
+    "Q1": "AO3401A",
+}.items():
+    assert parts[ref]["value"] == value, ref
+for ref, critical in {
+    "U4": {
+        3: "3V3",
+        5: "WIFI_IO2",
+        8: "WIFI_EN",
+        22: "WIFI_IO8",
+        23: "WIFI_BOOT_N",
+        30: "WIFI_RX",
+        31: "WIFI_TX",
+        49: "GND",
+    },
+    "U1": {
+        17: "SENSE_EN",
+        18: "WIFI_BOOT_N",
+        19: "WIFI_CTL",
+        27: "WIFI_RX",
+        28: "WIFI_TX",
+        40: "VBAT_SENSE",
+        47: "GND",
+        48: "VREG_LX",
+        50: "1V1",
+        51: "USB_DM_MCU",
+        52: "USB_DP_MCU",
+        60: "QSPI_SS",
+        61: "GND",
+    },
+}.items():
+    for pin, net in critical.items():
+        assert pins[f"{ref}.{pin}"] == net, (ref, pin)
+report.append("81 footprints | 331 logical terminals | 58 named nets | 36 separate NCs")
 board = k.LoadBoard(str(Path(name + ".kicad_pcb").resolve()))
 boundary = box(1.5, 1.5, 41.5, 39.5).buffer(1.5)
 edge = 43
@@ -69,12 +137,40 @@ bom = read_csv("BOM.csv")
 cpl = read_csv("CPL.csv")
 priced = read_csv("priced.csv")
 wanted = set(parts) - {"J1", "J2", "J3"}
+# Offsets from the unrotated body centre to pin 1, top view, positive Y down.
+pin1 = {
+    "U1": (-3.45, -2.8),
+    "U2": (-1.4, -1.5),
+    "U3": (-3.5875, -1.905),
+    "U4": (-5.9, -1.3),
+    "U5": (-1.1625, -0.75),
+    "U6": (0.25, -0.7625),
+    "U8": (-1.1375, -0.95),
+    "D1": (-1.1375, -0.95),
+    "Y1": (-1.1, 0.85),
+    "Q1": (-0.9875, -0.95),
+    "Q2": (-0.9875, -0.95),
+    "L1": (-0.7, 0),
+    **{f"LED{i}": (-0.9375, 0) for i in range(1, 5)},
+}
+expected_paste = Counter()
 for row in cpl:
-    fp = board.FindFootprintByReference(row["Designator"])
+    ref = row["Designator"]
+    fp = board.FindFootprintByReference(ref)
     pos = fp.GetPosition()
     assert abs(pos.x / 1e6 - 100 - float(row["Mid X"])) < 0.0001
     assert abs(91 - pos.y / 1e6 - float(row["Mid Y"])) < 0.0001
     assert fp.GetOrientationDegrees() % 360 == float(row["Rotation"])
+    if ref in pin1:
+        a = radians(float(row["Rotation"]))
+        x, y = pin1[ref]
+        p = fp.FindPadByNumber("1").GetPosition()
+        assert abs((p.x - pos.x) * 1e-6 - (x * cos(a) + y * sin(a))) < 1e-5, ref
+        assert abs((p.y - pos.y) * 1e-6 - (y * cos(a) - x * sin(a))) < 1e-5, ref
+    for pad in fp.Pads():
+        if pad.IsOnLayer(k.F_Paste):
+            p = pad.GetPosition()
+            expected_paste[ref, p.x - 100000000, 91000000 - p.y] += 1
 placements = Counter(row["Designator"] for row in cpl)
 assert placements == Counter({r: 1 for r in wanted})
 assert placements == Counter(r for row in bom for r in row["Designator"].split(","))
@@ -87,10 +183,15 @@ assert all(
 assert Counter(r for row in priced for r in row["Designator"].split(",")) == Counter(
     list(wanted)
 )
-assert all(int(row["Stock snapshot"]) >= 5 * int(row["Qty"]) for row in priced)
 for group in priced:
     refs = group["Designator"].split(",")
     assert len(refs) == int(group["Qty"]) == int(group["Qty 5 boards"]) // 5
+    buy = int(group["Buy"])
+    assert (
+        max(int(group["Minimum"]), 5 * len(refs)) <= buy <= int(group["Stock snapshot"])
+    )
+    assert buy % int(group["Multiple"]) == 0
+    assert Decimal(group["Line USD 5 boards"]) == buy * Decimal(group["Unit USD"])
     for ref in refs:
         placement = next(r for r in cpl if r["Designator"] == ref)
         assert (
@@ -98,13 +199,60 @@ for group in priced:
             == group["Manufacturer Part Number"]
             == placement["Manufacturer Part Number"]
         )
-        assert placement["DigiKey Part Number"] == group["DigiKey Part Number"]
+        assert placement["LCSC Part #"] == group["LCSC Part #"]
     assert any(all(group[k] == v for k, v in row.items()) for row in bom)
 report.append(
-    f"{len(bom)} DigiKey lines | {len(cpl)} top placements | indexed stock covers 5 before attrition, live stock unverified"
+    f"{len(bom)} LCSC lines | {len(cpl)} top placements | stock snapshot covers five including order multiples, verify U1 A4 lot"
 )
-for col in ("Line USD 1 board", "Line USD 5 boards"):
-    report.append(f"{col} total = {sum(Decimal(r[col]) for r in priced):.4f}")
+total = sum(Decimal(r["Line USD 5 boards"]) for r in priced)
+report.append(f"Five boards including minimum quantities = USD {total:.4f}")
+
+
+def audit_paste():
+    # KiCad X2 flashes with component attributes. D-codes change between plots.
+    data = next(plots.glob("*.gtp")).read_text()
+    assert "%FSLAX46Y46*%" in data and "%MOMM*%" in data and "G36*" not in data
+    flashes = Counter()
+    shapes = defaultdict(Counter)
+    codes = {}
+    for line in data.splitlines():
+        if m := re.fullmatch(r"%ADD(\d+)(\w+),(.+)\*%", line):
+            code, shape, params = m.groups()
+            v = [float(s) for s in params.split("X")]
+            if shape == "RoundRect":
+                # Macro contains corner radius followed by four (x, y) pairs.
+                v = [2 * (v[0] + max(map(abs, v[i:9:2]))) for i in (1, 2)]
+            codes[code] = (shape, *sorted(round(x, 6) for x in v))
+        elif m := re.fullmatch(r"D(\d+)\*", line):
+            aperture = codes[m[1]]
+        elif line.startswith("%TO.C,"):
+            ref = line[6:-2]
+        elif line.startswith("X"):
+            m = re.fullmatch(r"X(\d+)Y(\d+)D03\*", line)
+            assert m and ref in wanted, line
+            flashes[ref, int(m[1]), int(m[2])] += 1
+            shapes[ref][aperture] += 1
+    assert flashes == expected_paste
+    assert shapes["U1"] == {("RoundRect", 0.91, 0.91): 9, ("RoundRect", 0.2, 0.8): 60}
+    assert shapes["U2"] == {
+        ("O", 0.24, 0.6): 14,
+        ("R", 0.66, 1.25): 4,
+        ("R", 0.2, 0.85): 8,
+    }
+    assert shapes["U4"] == {
+        ("R", 0.4, 0.8): 48,
+        ("R", 0.7, 0.7): 4,
+        ("R", 1.2, 1.2): 8,
+        ("FreePoly0", 180.0): 1,
+    }
+    assert shapes["U5"] == {("R", 0.315, 0.5175): 14}
+    assert shapes["U6"] == {("R", 0.3, 0.325): 10}
+    report.append(
+        f"{flashes.total()} top paste flashes match pad locations | QFN, VSON, module and LGA apertures checked | {len(pin1)} pin-1 orientations checked against CPL"
+    )
+
+
+audit_paste()
 
 
 def regions(path):
@@ -160,7 +308,7 @@ for line in [*open("build/finished"), *open("build/fixed")]:
                 bend[net] += 1
             else:
                 assert y == v and (u == 19 or x == 25.5)
-    length[net] += 0.068 if z == "2" else g.length
+    length[net] += 0.043 if z == "2" else g.length
     copper.append((net, z, g, w / 2))
 assert bend == Counter(
     {
@@ -196,6 +344,41 @@ for obj in [*board.Zones(), *board.GetDrawings()]:
             (obj.GetNetname(), str(int(obj.GetLayer() == k.B_Cu)), Polygon(points), 0)
         )
 assert tears > 0
+
+# Check the filled zone polygons too. A clearance around a land does not
+# necessarily keep copper outside a merged coverlay window.
+fills = defaultdict(list)
+for zone in board.Zones():
+    if zone.GetIsRuleArea():
+        continue
+    assert zone.GetNetname() == "GND"
+    polys = zone.GetFilledPolysList(zone.GetLayer())
+    for i in range(polys.OutlineCount()):
+        poly = polys.Outline(i)
+        outline = Polygon(
+            [
+                (poly.CPoint(j).x * 1e-6 - 100, poly.CPoint(j).y * 1e-6 - 50)
+                for j in range(poly.PointCount())
+            ]
+        ).buffer(0)
+        fills[zone.GetLayer()].append(outline)
+        assert outline.disjoint(box(26.5, 34.45, 43, 41))
+front = union_all(fills[k.F_Cu])
+imu = box(1.2, 22.2, 3.7, 25.2)
+baro = box(2.35, 29.15, 4.35, 31.15)
+centres = union_all([box(1.9, 22.9, 3, 24.5), box(2.81, 29.61, 3.89, 30.69)])
+assert not front.is_empty and front.disjoint(imu) and front.disjoint(baro)
+assert front.disjoint(box(11, 10.1, 13, 11.7))
+for net, z, g, radius in copper:
+    if z == "2":
+        assert g.distance(imu) > radius and g.distance(baro) > radius, (net, g)
+    elif z == "1":
+        assert g.distance(baro) > radius, (net, g)
+    else:
+        assert g.distance(centres) > radius, (net, g)
+report.append(
+    "Sensor centres clear on top, no sensor vias or rear traces under U6, antenna area free of host copper"
+)
 report.append(
     f"Hinge = 13 F.Cu crossings (1 supply, 6 returns and 6 signals), {len(arcs)} tangent arcs. No pads, parts, vias or pours. {tears} tapered copper tabs outside hinge."
 )
@@ -216,6 +399,13 @@ for side, extension in enumerate(["gts", "gbs"]):
         {n for r, n, p, back in pads if (not side or back) and a.contains(p)}
         for a in masks
     ]
+    clearance = min(
+        m.distance(front) for m, nets in zip(masks, intents) if "GND" not in nets
+    )
+    assert clearance >= 0.1499, clearance
+    report.append(
+        f"Plotted openings without GND to filled top ground = {clearance:.4f} mm minimum"
+    )
     tree = STRtree(masks)
     for net, z, g, radius in copper:
         if z == "2":
@@ -242,6 +432,9 @@ assert [tuple(round(v, 4) for v in p.bounds) for p in stiff] == [
     (26.5, 0.3, 42.7, 34.35),
 ]
 assert all(any(plate.contains(p) for plate in stiff) for p in lands)
+assert all(
+    any(s.covers(g) for s in stiff) for _, _, g, _ in copper if isinstance(g, Polygon)
+)
 margin = min(
     max(18 - g.bounds[2], g.bounds[0] - 26.5)
     for g in lands + [g.buffer(r) for _, z, g, r in copper if z == "2"]
@@ -251,9 +444,39 @@ report.append(f"Nearest pad or via edge to hinge = {margin:.3f} mm")
 drill = (plots / (name + "-PTH.drl")).read_text()
 npth = (plots / (name + "-NPTH.drl")).read_text()
 assert "M15" not in drill and not re.search("^X", npth, re.M)
-assert len(re.findall(r"^X", drill, re.M)) == sum(vias.values())
+assert "METRIC" in drill and "G90" in drill
+diameters = dict(re.findall(r"^(T\d+)C([\d.]+)$", drill, re.M))
+holes = Counter()
+for line in drill.splitlines():
+    if line in diameters:
+        diameter = float(diameters[line])
+    elif line.startswith("X"):
+        x, y = line[1:].split("Y")
+        holes[float(x), float(y), diameter] += 1
+assert holes == Counter(
+    (round(g.x, 3), round(41 - g.y, 3), 0.2 if r == 0.225 else 0.3)
+    for _, z, g, r in copper
+    if z == "2"
+)
+profile = next(plots.glob("*.gm1")).read_text()
+assert profile.count("G02*") == 4
+assert Counter(re.findall(r"^X(\d+)Y(\d+)", profile, re.M)) == Counter(
+    {
+        (str(round(x * 1000000)), str(round(y * 1000000))): 2
+        for x, y in [
+            (0, 1.5),
+            (0, 39.5),
+            (1.5, 0),
+            (1.5, 41),
+            (41.5, 0),
+            (41.5, 41),
+            (43, 1.5),
+            (43, 39.5),
+        ]
+    }
+)
 report.append(
-    "Two rear 0.40 mm FR4 stiffeners | all pad envelopes supported | plated vias only"
+    "43 x 41 mm profile | two rear 0.40 mm FR4 stiffeners support pads and tapers | plated drill sizes and positions match"
 )
 dp = length["USB_D+"] + length["USB_DP_MCU"]
 dm = length["USB_D-"] + length["USB_DM_MCU"]
@@ -269,8 +492,16 @@ for net in sorted(n for n in length if n.startswith("QSPI")):
 spec = json.loads((plots / (name + "-job.gbrjob")).read_text())
 assert (
     spec["GeneralSpecs"]["LayerNumber"] == 2
-    and spec["GeneralSpecs"]["BoardThickness"] == 0.186
+    and spec["GeneralSpecs"]["BoardThickness"] == 0.116
+    and spec["GeneralSpecs"]["Finish"] == "ENIG 1U"
+    and spec["GeneralSpecs"]["ProjectId"]["Revision"] == "4"
+    and Board().flex == 0.12
+    and Board().backing == 0.40
 )
+assert [
+    layer["Thickness"] for layer in spec["MaterialStackup"] if "Thickness" in layer
+] == [0.0275, 0.018, 0.025, 0.018, 0.0275]
+report.append("Rev 4 stack = 116 um before finish, 0.12 mm nominal for fit | ENIG 1U")
 files = [plots / entry["Path"] for entry in spec["FilesAttributes"]] + [
     plots / (name + "-PTH.drl")
 ]

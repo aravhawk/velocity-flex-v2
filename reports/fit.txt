@@ -1,10 +1,10 @@
-ID 24.8, inside R3.0, lead 0.5, turn 138.843 deg
-  centre (-0.760, -8.566), minimum ID 23.5793
-  radial margin 0.6103, parts gap 0.7260
-  processor free edge, part (-6.690, -17.249), backing (-9.864, -16.058)
-  radio free edge, part (6.163, -15.845), backing (9.336, -14.653)
-ID 41.6, inside R8.0, lead 1.0, turn 46.006 deg
-  centre (-0.690, 0.775), minimum ID 40.3155
-  radial margin 0.6422, parts gap 5.9051
-  processor free edge, part (-19.521, -2.638), backing (-20.846, 0.482)
-  radio free edge, part (18.141, -2.052), backing (19.465, 1.068)
+ID 24.8, inside R3.0, lead 0.5, turn 140.431 deg
+  centre (-0.783, -8.525), minimum ID 23.3620
+  radial margin 0.7190, parts gap 0.7149
+  processor free edge, part (-6.450, -17.340), backing (-9.574, -16.217)
+  radio free edge, part (5.942, -15.929), backing (9.066, -14.805)
+ID 41.6, inside R8.0, lead 1.0, turn 46.206 deg
+  centre (-0.690, 0.676), minimum ID 40.2633
+  radial margin 0.6684, parts gap 5.9204
+  processor free edge, part (-19.517, -2.672), backing (-20.819, 0.381)
+  radio free edge, part (18.137, -2.084), backing (19.440, 0.970)

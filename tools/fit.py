@@ -10,7 +10,7 @@ class Board:
     processor: float = 18.0
     radio: float = 16.5
     hinge: float = 8.5
-    flex: float = 0.19
+    flex: float = 0.12
     backing: float = 0.40
     parts: float = 2.80
 
