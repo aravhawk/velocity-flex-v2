@@ -62,7 +62,11 @@ DATASHEETS = {
     "L1": "https://datasheet.lcsc.com/datasheet/pdf/0ca6a1bbc70fd13a89f7695ff7dd8558.pdf",
     "L2": "https://www.coilcraft.com/getmedia/76c9c081-4945-4c85-9129-9356e1ad6734/xgl4020.pdf",
     "Y1": "https://datasheet.lcsc.com/datasheet/pdf/d5520a242c89eeaef42f6496027f72da.pdf",
-    "D1": "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
+    **{
+        ref: "https://datasheet.lcsc.com/datasheet/pdf/a38fdf34ad98d829821e945a5e7b13ef.pdf"
+        for ref in ("D1", "D2")
+    },
+    "D3": "https://datasheet.lcsc.com/datasheet/pdf/4572707352269a9bd0509d56cc414297.pdf",
     "U8": "https://www.ti.com/lit/ds/symlink/tmux1101.pdf",
 }
 
@@ -427,7 +431,7 @@ def layout():
         "3 - 8 5 22 23 - 30 31 - 12 13 6 18 19 20 21 16 26 27 - 4 7 9 10 15 17",
         "1 2 11 14 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 - 24 25 28 29 32 33 34 35",
     )
-    cluster(314, 41, "R32 R33 C28 R34 R35 R36 C27 C26", 10)
+    cluster(314, 41, "R32 R33 C28 R34 R35 R36 C27 C26 C40", 9)
     note(236, 112, "UART names refer to the module.")
     note(236, 116, "GPIO16 → RXD0     /     GPIO17 ← TXD0")
     panel(340, 24, 115, 99, "04    /    Motion and pressure sensors")
@@ -457,8 +461,20 @@ def layout():
 
     panel(12, 126, 105, 84, "05    /    Self-powered USB service pads")
     block("J1", 39, 155, 6, "pGND pD+ pD- pVBUS", "1 4", "2 3")
-    block("D1", 39, 188, 6, "pIO1 vGND pIO2 pIO2 vVBUS pIO1", "1 3 2", "6 4 5")
-    cluster(91, 143, "R7 R8", 10)
+    # Individual clamps prevent the data pull-up from feeding the VBUS detector.
+    for i, ref in enumerate(("D1", "D2", "D3")):
+        art = line((-1.5, 1), (-1, 1), (-1, -1), (-0.5, -1))
+        art += line((-1, 0), (1, 1), (1, -1), (-1, 0))
+        place(
+            ref,
+            39,
+            171 + 11 * i,
+            -0.4,
+            art,
+            [(1, "K", "p", -4, 0, -1, 3), (2, "A", "p", 4, 0, 1, 3)],
+            True,
+        )
+    cluster(91, 143, "R7 R8 R41", 12)
     mosfet("Q2", 91, 198)
     cluster(25, 204, "R45")
     cluster(57, 204, "R46")

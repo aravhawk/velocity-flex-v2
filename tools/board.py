@@ -101,6 +101,9 @@ for r, part in design.items():
         net = part["pins"].get(num)
         if net:
             p.SetNet(nets[net])
+            if net == "GND" and r not in ("U1", "J1", "J2", "J3"):
+                # Keep solder on each small land. Use explicit escape traces.
+                p.SetLocalZoneConnection(k.ZONE_CONNECTION_NONE)
         elif num:
             p.SetNet(nc[r, num])
         box = p.GetBoundingBox()
@@ -280,12 +283,12 @@ def zone(z, name, coords, style="plane", clear=0.23):
     poly.NewOutline()
     for pt in coords:
         poly.Append(xy(*pt))
-    if style in ["bend", "rf", "no-fill"]:
+    if style in ["bend", "rf", "no-fill", "pour-only"]:
         a.SetIsRuleArea(True)
         a.SetDoNotAllowTracks(style == "rf")
         a.SetDoNotAllowCopperPour(True)
-        a.SetDoNotAllowVias(True)
-        a.SetDoNotAllowPads(style != "no-fill")
+        a.SetDoNotAllowVias(style != "pour-only")
+        a.SetDoNotAllowPads(style in ("bend", "rf"))
         a.SetDoNotAllowFootprints(style == "bend")
     else:
         a.SetNet(nets["GND"])
@@ -300,9 +303,12 @@ def rect(t, bottom, x=0.45, u=42.55):
 
 
 # Keep stray top metal out of the MEMS cavities and the regulator winding.
+zone(k.F_Cu, "VSON coverlay", rect(7.55, 12.45, 33.1, 36.9), "pour-only")
 zone(k.F_Cu, "IMU clearance", rect(22.18, 25.22, 1.18, 3.72), "no-fill")
+zone(k.F_Cu, "IMU coverlay rim", rect(22.10, 25.30, 1.10, 3.80), "pour-only")
 zone(k.F_Cu, "Barometer clearance", rect(29.05, 31.25, 2.25, 4.45), "no-fill")
-zone(k.F_Cu, "Core inductor clearance", rect(9.95, 11.9, 10.9, 13.1), "no-fill")
+zone(k.F_Cu, "Core inductor clearance", rect(9.68, 11.63, 10.9, 13.1), "no-fill")
+zone(k.B_Cu, "Core inductor rear clearance", rect(9.68, 11.63, 10.9, 13.1), "no-fill")
 for z in (k.F_Cu, k.B_Cu):
     zone(z, "Flex • only continuous traces", rect(0, 41, 18, 26.5), "bend")
     zone(z, "Module antenna • no host copper", rect(34.45, 41, 26.5, 43), "rf")

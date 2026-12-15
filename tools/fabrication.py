@@ -207,7 +207,7 @@ for page, title in enumerate(("Reinforcement and forming", "Component placement"
                     "#c8dfdf",
                     "#a3c2c3",
                 )
-            font = 6.1 if ref.startswith(("R", "C", "LED")) else 8
+            font = 6.1 if ref.startswith(("R", "C", "LED", "D")) else 8
             text(px(x), py(y) - font * 0.32, ref, font, ink, True, True)
             if not ref.startswith(("R", "C")):
                 for pin, a, b, w, h in lands:
@@ -236,7 +236,7 @@ for page, title in enumerate(("Reinforcement and forming", "Component placement"
             42,
             112,
             "Assembly",
-            "Red dots indicate pad 1. Match polarity before reflow.",
+            "Red dots mark pin 1. D1/D3 bands left, D2 right.",
             "0.10 mm top stencil, flat carrier, single reflow.",
             "Check underside joints by X-ray. Keep U6 port clear.",
             "J1, J2 and J3 are integral pads without paste.",

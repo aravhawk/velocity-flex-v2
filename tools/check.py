@@ -5,7 +5,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from decimal import Decimal
-from math import cos, radians, sin
+from math import cos, hypot, radians, sin
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -28,8 +28,8 @@ def read_csv(part):
 parts = json.loads(Path("design.json").read_text())
 pins = {r + "." + p: n for r, part in parts.items() for p, n in part["pins"].items()}
 nets = Counter(pins.values())
-assert len(parts) == 81 and len(pins) == 331 and nets.pop(None) == 36
-assert len(nets) == 58 and min(nets.values()) >= 2
+assert len(parts) == 85 and len(pins) == 335 and nets.pop(None) == 36
+assert len(nets) == 59 and min(nets.values()) >= 2
 assert Counter(parts["U4"]["pins"].values())["GND"] == 22
 assert parts["L1"]["pins"] == {"1": "1V1", "2": "VREG_LX"}
 assert parts["J2"]["pins"] == {"1": "CELL_P", "2": "GND"}
@@ -37,8 +37,12 @@ assert parts["U2"]["pins"]["3"] == "3V3" and parts["U2"]["mpn"] == "TPS63021DSJT
 # Pin order from the package drawings, independent of schematic generation.
 for ref, order in {
     "Q1": "GND VBAT CELL_P",
-    "Q2": "VBUS GND VBUS_N",
-    "D1": "USB_D+ GND USB_D- USB_D- VBUS USB_D+",
+    "Q2": "VBUS_GATE GND VBUS_N",
+    "R41": "VBUS VBUS_GATE",
+    "R46": "VBUS_GATE GND",
+    "D1": "USB_D+ GND",
+    "D2": "USB_D- GND",
+    "D3": "VBUS GND",
     "J1": "GND USB_D+ USB_D- VBUS",
     "J3": "3V3 DBG_TX DBG_RX SWCLK SWDIO USB_BOOT GND RUN GPIO25",
     "U2": "VINA GND 3V3 3V3 3V3 BB_L2 BB_L2 BB_L1 BB_L1 VBAT VBAT VBAT GND - GND",
@@ -66,6 +70,9 @@ for ref, value in {
     "R38": "2.2k",
     "R39": "2.2k",
     "R40": "10k",
+    "R41": "1k",
+    "R46": "100k",
+    "C40": "4.7u",
     "C38": "100n",
     "C34": "100n",
     "Q1": "AO3401A",
@@ -100,7 +107,7 @@ for ref, critical in {
 }.items():
     for pin, net in critical.items():
         assert pins[f"{ref}.{pin}"] == net, (ref, pin)
-report.append("81 footprints | 331 logical terminals | 58 named nets | 36 separate NCs")
+report.append("85 footprints | 335 logical terminals | 59 named nets | 36 separate NCs")
 board = k.LoadBoard(str(Path(name + ".kicad_pcb").resolve()))
 boundary = box(1.5, 1.5, 41.5, 39.5).buffer(1.5)
 edge = 43
@@ -146,7 +153,9 @@ pin1 = {
     "U5": (-1.1625, -0.75),
     "U6": (0.25, -0.7625),
     "U8": (-1.1375, -0.95),
-    "D1": (-1.1375, -0.95),
+    "D1": (-0.7, 0),
+    "D2": (-0.7, 0),
+    "D3": (-0.85, 0),
     "Y1": (-1.1, 0.85),
     "Q1": (-0.9875, -0.95),
     "Q2": (-0.9875, -0.95),
@@ -247,12 +256,44 @@ def audit_paste():
     }
     assert shapes["U5"] == {("R", 0.315, 0.5175): 14}
     assert shapes["U6"] == {("R", 0.3, 0.325): 10}
+    for ref in ("C6", "C7"):
+        assert parts[ref]["mpn"] == "CL10A475KO8NNNC"
+        assert shapes[ref] == {("RoundRect", 0.60, 0.80): 2}
     report.append(
         f"{flashes.total()} top paste flashes match pad locations | QFN, VSON, module and LGA apertures checked | {len(pin1)} pin-1 orientations checked against CPL"
     )
 
 
 audit_paste()
+
+
+def silk_clearances(openings):
+    # KiCad plots the legend as round strokes and paired semicircles for
+    # pin-1 dots. Bound each semicircle by its entire stroked disk.
+    data = next(plots.glob("*.gto")).read_text()
+    assert "%FSLAX46Y46*%" in data and "%MOMM*%" in data and "G36*" not in data
+    codes = {}
+    previous = None
+    for line in data.splitlines():
+        if m := re.fullmatch(r"%ADD(\d+)C,([\d.]+)\*%", line):
+            codes[m[1]] = float(m[2]) / 2
+        elif m := re.fullmatch(r"D(\d+)\*", line):
+            radius = codes[m[1]]
+        elif line.startswith("X"):
+            m = re.fullmatch(r"X(\d+)Y(\d+)(?:I(-?\d+)J(-?\d+))?D0([12])\*", line)
+            assert m, line
+            x, y = int(m[1]) / 1e6, 41 - int(m[2]) / 1e6
+            if m[5] == "1":
+                assert previous is not None
+                px, py = previous
+                if m[3] is not None:
+                    dx, dy = int(m[3]) / 1e6, -int(m[4]) / 1e6
+                    centre = Point(px + dx, py + dy)
+                    yield centre.distance(openings) - hypot(dx, dy) - radius
+                else:
+                    assert 2 * radius >= 0.14999, line
+                    yield LineString([(px, py), (x, y)]).distance(openings) - radius
+            previous = x, y
 
 
 def regions(path):
@@ -345,6 +386,24 @@ for obj in [*board.Zones(), *board.GetDrawings()]:
         )
 assert tears > 0
 
+# Removing C7.1 must isolate the FB trace from every load and distribution
+# via. Ordinary netlist checks cannot distinguish these branches of 1V1.
+core_lands = {r: land for (r, n, _, _), land in zip(pads, lands) if n == "1V1"}
+cout = core_lands.pop("C7.1")
+feedback = core_lands.pop("U1.50")
+core = [(z, g, radius) for n, z, g, radius in copper if n == "1V1"]
+core_vias = union_all([g.buffer(r) for z, g, r in core if z == "2"])
+core_top = union_all(
+    [feedback, *core_lands.values(), core_vias]
+    + [g.buffer(r) if r else g for z, g, r in core if z == "0"]
+)
+sense = next(p for p in core_top.difference(cout).geoms if p.covers(feedback.centroid))
+assert sense.touches(cout) and sense.disjoint(core_vias)
+assert all(sense.disjoint(land) for land in core_lands.values())
+assert core_vias.distance(cout.centroid) < 0.75
+assert any(z == "1" and r >= 0.21 and g.length >= 4.9 for z, g, r in core)
+report.append("U1.50 feedback isolated at C7 from the 1V1 distribution vias and loads")
+
 # Check the filled zone polygons too. A clearance around a land does not
 # necessarily keep copper outside a merged coverlay window.
 fills = defaultdict(list)
@@ -368,7 +427,8 @@ imu = box(1.2, 22.2, 3.7, 25.2)
 baro = box(2.35, 29.15, 4.35, 31.15)
 centres = union_all([box(1.9, 22.9, 3, 24.5), box(2.81, 29.61, 3.89, 30.69)])
 assert not front.is_empty and front.disjoint(imu) and front.disjoint(baro)
-assert front.disjoint(box(11, 10.1, 13, 11.7))
+assert front.disjoint(box(11, 9.78, 13, 11.38))
+assert union_all(fills[k.B_Cu]).disjoint(box(11, 9.78, 13, 11.38))
 for net, z, g, radius in copper:
     if z == "2":
         assert g.distance(imu) > radius and g.distance(baro) > radius, (net, g)
@@ -394,6 +454,17 @@ for side, extension in enumerate(["gts", "gbs"]):
     web = min(a.distance(b) for i, a in enumerate(masks) for b in masks[:i])
     assert web >= 0.49999, web
     openings = union_all(masks)
+    silk = min(silk_clearances(openings))
+    assert silk >= 0.1499, silk
+    report.append(f"Plotted legend to coverlay openings = {silk:.4f} mm minimum")
+    # Shared solder windows must not expose the surrounding ground flood.
+    for m in masks:
+        if front.intersection(m).area > 1e-6:
+            assert any(
+                r in {"J1.1", "J2.2", "J3.7", "U1.61"} and m.contains(p)
+                for r, _, p, _ in pads
+            ), m.bounds
+    report.append("Top ground fill exposed only at service grounds and U1 thermal pad")
     assert all(openings.contains(p) for r, n, p, back in pads if not side or back)
     intents = [
         {n for r, n, p, back in pads if (not side or back) and a.contains(p)}
