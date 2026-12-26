@@ -9,13 +9,16 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 
+if not __debug__:
+    raise SystemExit("Run with Python assertions enabled (remove -O or PYTHONOPTIMIZE)")
+
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = "velocity-flex-v2"
 PARTS = json.loads((ROOT / "design.json").read_text())
 LIB = []
 DRAWING = []
 PLACED = set()
-ENDS = {}
+ENDS: dict[tuple[int, int], tuple[str, str, int]] = {}
 STROKE = "(stroke (width 0.254) (type default))"
 TYPES = dict(
     b="bidirectional",
@@ -120,7 +123,8 @@ def connect():
     for i in range(4):
         row = 230 + 12 * i
         key, net, _ = ENDS.pop((45, row))
-        assert ENDS.pop((84, row))[1] == net
+        _, cathode, _ = ENDS.pop((84, row))
+        assert cathode == net
         wire(key + "/cathode", 45, row, 60, row)
         wire(key + "/return", 60, row, 84, row)
         wire(key + "/tap", 60, row, 60, row - 3)

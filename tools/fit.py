@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from itertools import combinations
-from math import atan2, cos, degrees, pi, sin
+from math import atan2, cos, degrees, isfinite, pi, sin
 
 
 @dataclass(frozen=True)
@@ -51,6 +51,8 @@ def enclose(vertices, inner, outer, half):
 
 
 def section(board, inner, lead):
+    if not all(isfinite(value) for value in (*vars(board).values(), inner, lead)):
+        raise ValueError("Dimensions must be finite")
     if min(board.processor, board.radio, board.flex, inner, lead) <= 0:
         raise ValueError("Lengths must be positive")
     if min(board.backing, board.parts) < 0:
@@ -59,11 +61,13 @@ def section(board, inner, lead):
     if not 0 < half <= pi / 2:
         raise ValueError("Model requires a turn between 0 and 180 degrees")
     outer = inner + board.flex
+    # At a half turn cos(pi/2) would invent a positive gap at contact.
+    c = 0.0 if half == pi / 2 else cos(half)
     vertices = []
     tips = []
     for side, width in ((-1, board.processor), (1, board.radio)):
-        normal = complex(side * sin(half), cos(half))
-        tangent = complex(side * cos(half), -sin(half))
+        normal = complex(side * sin(half), c)
+        tangent = complex(side * c, -sin(half))
         # Lead rectangle, then full-width island including parts and backing.
         for start, stop, low, high in (
             (0, lead, inner, outer),
@@ -77,7 +81,7 @@ def section(board, inner, lead):
             vertices.extend(corners)
         tips.append(corners[-2:])
     centre, radius = enclose(vertices, inner, outer, half)
-    gap = 2 * ((inner - board.parts) * sin(half) + lead * cos(half))
+    gap = 2 * ((inner - board.parts) * sin(half) + lead * c)
     return degrees(2 * half), centre, radius, gap, tips
 
 

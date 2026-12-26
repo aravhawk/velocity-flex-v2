@@ -7,13 +7,16 @@ from collections import Counter, defaultdict
 from decimal import Decimal
 from math import cos, hypot, radians, sin
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pcbnew as k
 from shapely import LineString, Point, Polygon, STRtree, box, union_all
 from fit import Board
 
-assert __debug__, "Run with assertions enabled"
+if not __debug__:
+    raise SystemExit("Run with Python assertions enabled (remove -O or PYTHONOPTIMIZE)")
+
 name = "velocity-flex-v2"
 fab = Path("fab")
 plots = Path("build/plots")
@@ -162,7 +165,7 @@ pin1 = {
     "L1": (-0.7, 0),
     **{f"LED{i}": (-0.9375, 0) for i in range(1, 5)},
 }
-expected_paste = Counter()
+expected_paste: Counter[tuple[str, int, int]] = Counter()
 for row in cpl:
     ref = row["Designator"]
     fp = board.FindFootprintByReference(ref)
@@ -194,13 +197,17 @@ assert Counter(r for row in priced for r in row["Designator"].split(",")) == Cou
 )
 for group in priced:
     refs = group["Designator"].split(",")
-    assert len(refs) == int(group["Qty"]) == int(group["Qty 5 boards"]) // 5
+    assert len(refs) == int(group["Qty"])
+    assert int(group["Qty 5 boards"]) == 5 * len(refs)
     buy = int(group["Buy"])
     assert (
         max(int(group["Minimum"]), 5 * len(refs)) <= buy <= int(group["Stock snapshot"])
     )
+    assert int(group["Minimum"]) > 0 and int(group["Multiple"]) > 0
     assert buy % int(group["Multiple"]) == 0
-    assert Decimal(group["Line USD 5 boards"]) == buy * Decimal(group["Unit USD"])
+    unit = Decimal(group["Unit USD"])
+    assert unit.is_finite() and unit >= 0
+    assert Decimal(group["Line USD 5 boards"]) == buy * unit
     for ref in refs:
         placement = next(r for r in cpl if r["Designator"] == ref)
         assert (
@@ -217,9 +224,30 @@ total = sum(Decimal(r["Line USD 5 boards"]) for r in priced)
 report.append(f"Five boards including minimum quantities = USD {total:.4f}")
 
 
+# Keep the audited bytes even if another export replaces a plot before packaging.
+layers = {
+    "F_Cu.gtl": "Copper,L1,Top",
+    "B_Cu.gbl": "Copper,L2,Bot",
+    "F_Paste.gtp": "Paste,Top",
+    "F_Silkscreen.gto": "Legend,Top",
+    "F_Mask.gts": "Soldermask,Top",
+    "B_Mask.gbs": "Soldermask,Bot",
+    "Edge_Cuts.gm1": "Profile,NP",
+}
+gerbers = {}
+for layer, function in layers.items():
+    data = (plots / f"{name}-{layer}").read_bytes().decode()
+    assert data.rstrip().endswith("M02*"), layer
+    assert f"%TF.FileFunction,{function}*%" in data.splitlines(), layer
+    if layer != "Edge_Cuts.gm1":
+        polarity = "Negative" if "Mask" in layer else "Positive"
+        assert f"%TF.FilePolarity,{polarity}*%" in data.splitlines(), layer
+    gerbers[layer] = data
+
+
 def audit_paste():
     # KiCad X2 flashes with component attributes. D-codes change between plots.
-    data = next(plots.glob("*.gtp")).read_text()
+    data = gerbers["F_Paste.gtp"]
     assert "%FSLAX46Y46*%" in data and "%MOMM*%" in data and "G36*" not in data
     flashes = Counter()
     shapes = defaultdict(Counter)
@@ -270,7 +298,7 @@ audit_paste()
 def silk_clearances(openings):
     # KiCad plots the legend as round strokes and paired semicircles for
     # pin-1 dots. Bound each semicircle by its entire stroked disk.
-    data = next(plots.glob("*.gto")).read_text()
+    data = gerbers["F_Silkscreen.gto"]
     assert "%FSLAX46Y46*%" in data and "%MOMM*%" in data and "G36*" not in data
     codes = {}
     previous = None
@@ -296,8 +324,7 @@ def silk_clearances(openings):
             previous = x, y
 
 
-def regions(path):
-    text = path.read_text()
+def regions(text):
     assert "%FSLAX46Y46*%" in text and "%MOMM*%" in text and "D03*" not in text
     return [
         Polygon(
@@ -314,8 +341,8 @@ pads = []
 lands = []
 physical = {}
 for line in open("build/pads"):
-    r, n, x, y, w, h, back = line.split()
-    x, y, w, h = map(float, (x, y, w, h))
+    r, n, *dimensions, back = line.split()
+    x, y, w, h = map(float, dimensions)
     if not r.endswith("._"):
         assert n == (pins[r] or "-"), r
         physical[r] = pins[r]
@@ -326,9 +353,9 @@ for line in open("build/pads"):
 assert physical == pins
 assert sum(r == "U4.49" for r, *_ in pads) == 9
 
-length = defaultdict(float)
-vias = Counter()
-bend = Counter()
+length: defaultdict[str, float] = defaultdict(float)
+vias: Counter[float] = Counter()
+bend: Counter[str] = Counter()
 copper = []
 for line in [*open("build/finished"), *open("build/fixed")]:
     net, z, *dims = line.split()
@@ -445,8 +472,8 @@ report.append(
 report.append(
     f"Vias = {vias[0.45]} x 0.20/0.45 and {vias[0.6]} x 0.30/0.60 mm drill/land"
 )
-for side, extension in enumerate(["gts", "gbs"]):
-    masks = regions(next(plots.glob("*." + extension)))
+for side, layer in enumerate(["F_Mask.gts", "B_Mask.gbs"]):
+    masks = regions(gerbers[layer])
     if side:
         assert not masks
         report.append("gbs | full rear coverlay with no openings")
@@ -492,12 +519,12 @@ for side, extension in enumerate(["gts", "gbs"]):
                     g.distance(masks[j]) - radius,
                 )
     report.append(
-        f"{extension} | {len(masks)} windows | {web:.4f} mm minimum web | all pad centres open, no via rings exposed"
+        f"gts | {len(masks)} windows | {web:.4f} mm minimum web | all pad centres open, no via rings exposed"
     )
 report.append(
     "Track/via/teardrop separation to windows containing no land of the same net >= 0.15 mm. Shared windows require DFM."
 )
-stiff = regions(fab / (name + "-B_FR4_0.40.gbr"))
+stiff = regions((fab / (name + "-B_FR4_0.40.gbr")).read_text())
 assert [tuple(round(v, 4) for v in p.bounds) for p in stiff] == [
     (0.3, 0.3, 18, 40.7),
     (26.5, 0.3, 42.7, 34.35),
@@ -512,24 +539,24 @@ margin = min(
 )
 assert margin >= 0.50, margin
 report.append(f"Nearest pad or via edge to hinge = {margin:.3f} mm")
-drill = (plots / (name + "-PTH.drl")).read_text()
+drill = (plots / (name + "-PTH.drl")).read_bytes().decode()
 npth = (plots / (name + "-NPTH.drl")).read_text()
 assert "M15" not in drill and not re.search("^X", npth, re.M)
 assert "METRIC" in drill and "G90" in drill
 diameters = dict(re.findall(r"^(T\d+)C([\d.]+)$", drill, re.M))
-holes = Counter()
+holes: Counter[tuple[float, float, float]] = Counter()
 for line in drill.splitlines():
     if line in diameters:
         diameter = float(diameters[line])
     elif line.startswith("X"):
-        x, y = line[1:].split("Y")
-        holes[float(x), float(y), diameter] += 1
+        x, y = map(float, line[1:].split("Y"))
+        holes[x, y, diameter] += 1
 assert holes == Counter(
     (round(g.x, 3), round(41 - g.y, 3), 0.2 if r == 0.225 else 0.3)
     for _, z, g, r in copper
     if z == "2"
 )
-profile = next(plots.glob("*.gm1")).read_text()
+profile = gerbers["Edge_Cuts.gm1"]
 assert profile.count("G02*") == 4
 assert Counter(re.findall(r"^X(\d+)Y(\d+)", profile, re.M)) == Counter(
     {
@@ -573,19 +600,20 @@ assert [
     layer["Thickness"] for layer in spec["MaterialStackup"] if "Thickness" in layer
 ] == [0.0275, 0.018, 0.025, 0.018, 0.0275]
 report.append("Rev 4 stack = 116 um before finish, 0.12 mm nominal for fit | ENIG 1U")
-files = [plots / entry["Path"] for entry in spec["FilesAttributes"]] + [
-    plots / (name + "-PTH.drl")
-]
-assert len(set(files)) == 8 and all(
-    p.read_text().strip().endswith("M30" if p.suffix == ".drl" else "M02*")
-    for p in files
+assert sorted(entry["Path"] for entry in spec["FilesAttributes"]) == sorted(
+    f"{name}-{layer}" for layer in layers
 )
+assert drill.strip().endswith("M30")
 archive = fab / (name + "-gerbers.zip")
-with ZipFile(archive, "w", ZIP_DEFLATED) as out:
-    for p in files:
-        out.write(p, p.name)
-with ZipFile(archive) as src:
-    assert src.testzip() is None
+with TemporaryDirectory(dir=fab) as stage:
+    candidate = Path(stage) / archive.name
+    with ZipFile(candidate, "w", ZIP_DEFLATED) as out:
+        for layer, data in gerbers.items():
+            out.writestr(f"{name}-{layer}", data)
+        out.writestr(name + "-PTH.drl", drill)
+    with ZipFile(candidate) as src:
+        assert src.testzip() is None
+    candidate.replace(archive)
 report.append(
     "Gerber and drill archive passed ZIP integrity check. Apply separate stiffener artwork."
 )

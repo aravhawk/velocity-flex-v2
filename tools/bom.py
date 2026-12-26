@@ -3,8 +3,26 @@
 import csv
 import json
 from collections import defaultdict
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if not __debug__:
+    raise SystemExit("Run with Python assertions enabled (remove -O or PYTHONOPTIMIZE)")
+
+
+@contextmanager
+def order_files():
+    # Validate and finish both CSVs before replacing either published file.
+    with TemporaryDirectory(dir="fab") as stage:
+        simple = Path(stage) / "BOM.csv"
+        priced = Path(stage) / "priced.csv"
+        with simple.open("w", newline="") as a, priced.open("w", newline="") as b:
+            yield a, b
+        for path in (simple, priced):
+            path.replace(Path("fab") / path.name)
+
 
 with Path("tools/lcsc.csv").open() as src:
     rows = list(csv.DictReader(src))
@@ -17,10 +35,7 @@ for ref, part in design.items():
         groups[part["mpn"]].append(ref)
 assert parts.keys() == groups.keys()
 total = Decimal(0)
-with (
-    open("fab/BOM.csv", "w", newline="") as simple,
-    open("fab/priced.csv", "w", newline="") as priced,
-):
+with order_files() as (simple, priced):
     bom = csv.writer(simple, lineterminator="\n")
     detail = csv.writer(priced, lineterminator="\n")
     headers = [
@@ -52,11 +67,22 @@ with (
         row = parts[mpn]
         needed = 5 * len(refs)
         minimum, multiple = int(row["min"]), int(row["multiple"])
+        if minimum <= 0 or multiple <= 0:
+            raise ValueError(f"{mpn}: minimum and multiple must be positive")
         buy = ((max(minimum, needed) + multiple - 1) // multiple) * multiple
         assert buy <= int(row["stock"]), mpn
-        tiers = {
-            int(k): Decimal(v) for k, v in (s.split("=") for s in row["tiers"].split())
-        }
+        tiers = {}
+        for tier in row["tiers"].split():
+            qty, usd = tier.split("=")
+            threshold, price = int(qty), Decimal(usd)
+            if (
+                threshold <= 0
+                or threshold in tiers
+                or not price.is_finite()
+                or price < 0
+            ):
+                raise ValueError(f"{mpn}: invalid price tier {tier}")
+            tiers[threshold] = price
         price = tiers[max(k for k in tiers if k <= buy)]
         total += buy * price
         base = [

@@ -11,7 +11,7 @@ vector<Net> nets(1);
 int id(string n,int radio) {
     if(n=="-")return -1;
     int &i=indexFor[n+to_string(radio)];
-    if(!i){i=nets.size();nets.push_back({n});}
+    if(!i){i=nets.size();nets.push_back({n,{},{}});}
     return i;
 }
 struct Cell{int owner=0,used=0,hist=0;};
@@ -44,6 +44,19 @@ void obstacle(int n,int z,double x,double y,double x1,double y1,double r,bool re
 }
 int stepDir[]={1,W+1,W,W-1,-1,-W-1,-W,1-W};
 vector<int> influence[3],ownVia;
+template<class T> void records(const string &path,T read){
+    ifstream input(path);
+    if(!input)throw runtime_error("Cannot open "+path);
+    string line;
+    int number=0;
+    while(getline(input,line)){
+        ++number;
+        istringstream row(line);
+        if(!read(row)||!(row>>ws).eof())
+            throw runtime_error("Invalid "+path+" line "+to_string(number));
+    }
+    if(input.bad()||!number)throw runtime_error("Cannot read "+path);
+}
 void setup(){
     fill(cost,cost+2*L,INF);
     for(int x=-12;x<=12;x++)for(int y=-12;y<=12;y++){
@@ -73,20 +86,29 @@ void setup(){
         }
     }
     string s,n;int z,radio,through,count;double x,y,u,v,w;
-    ifstream in("build/groups");
-    while(in>>n>>radio>>through>>count){
+    records("build/groups",[&](istream &in){
+        if(!(in>>n>>radio>>through>>count)||n=="-"||count<=0||
+           (radio!=0&&radio!=1)||(through!=0&&through!=1))return false;
         Group g;g.ground=through;
-        while(count--){int a,b;in>>a>>b>>z;g.pts.push_back(I(a,b,z));}
+        while(count--){
+            int a,b;
+            if(!(in>>a>>b>>z)||a<0||a>=W||b<0||b>=H||z<0||z>1)return false;
+            g.pts.push_back(I(a,b,z));
+        }
         nets[id(n,radio)].groups.push_back(g);
-    }
-    ifstream pads("build/pads");
-    while(pads>>s>>n>>x>>y>>u>>v>>z)
+        return true;
+    });
+    records("build/pads",[&](istream &pads){
+        if(!(pads>>s>>n>>x>>y>>u>>v>>z)||u<=0||v<=0||z<0||z>1)return false;
         obstacle(id(n,x>22),z?2:0,x-u/2,y-v/2,x+u/2,y+v/2,0,true);
-    ifstream fixed("build/fixed");
-    while(fixed>>n>>z>>x>>y>>u>>v>>w){
+        return true;
+    });
+    records("build/fixed",[&](istream &fixed){
+        if(!(fixed>>n>>z>>x>>y>>u>>v>>w)||z<0||z>2||w<=0)return false;
         if(x<22&&u>22){obstacle(id(n,0),z,x,y,22,y,w/2,false);x=22.001;}
         obstacle(id(n,x>22),z,x,y,u,v,w/2,false,z==2);
-    }
+        return true;
+    });
 }
 template<class T> void visit(const Net &net,T fn) {
     for(auto &path:net.paths){
@@ -195,6 +217,7 @@ void route(int i){
         if(path.empty()){
             int a=g.pts.front();
             cerr<<"No escape "<<net.name<<" "<<X(a)*.05<<" "<<Y(a)*.05<<" owner "<<cells[a].owner<<"\n";
+            throw runtime_error("Routing incomplete");
         }
         int last=-1;
         for(int a:path){
@@ -212,6 +235,7 @@ void route(int i){
 }
 void dump(){
     ofstream o("build/routes");
+    o.exceptions(ios::failbit|ios::badbit);
     for(auto &n:nets)for(auto &path:n.paths){
         for(int j=1;j<(int)path.size();){
             int a=path[j-1],d=path[j]-a;
@@ -220,12 +244,13 @@ void dump(){
             o<<n.name<<" "<<(via?2:a/L)<<" "<<X(a)*.05<<" "<<Y(a)*.05<<" "<<X(b)*.05<<" "<<Y(b)*.05<<" "<<(via?.45:.1)<<"\n";
         }
     }
+    o.close();
 }
-int main(int argc,char**argv){
+int main(int argc,char**argv) try {
     setup();
     mt19937 gen(argc>1?atoi(argv[1]):2350);
     vector<int> order;
-    for(int i=1;i<nets.size();i++)order.push_back(i);
+    for(int i=1;i<(int)nets.size();i++)if(!nets[i].groups.empty())order.push_back(i);
     for(int iter=0;iter<80;iter++){
         penalty=min(1500,25+iter*19);
         if(iter)shuffle(order.begin(),order.end(),gen);
@@ -247,7 +272,6 @@ int main(int argc,char**argv){
             if(n.dirty)cerr<<n.name<<" ";
         }
         cerr<<"conflicts "<<hits<<endl;
-        dump();
         if(!hits){
             finish=true;
             for(int i:order)if(nets[i].name=="GND")route(i);
@@ -255,4 +279,9 @@ int main(int argc,char**argv){
             return 0;
         }
     }
+    cerr<<"Routing incomplete after 80 iterations\n";
+    return 1;
+}catch(const exception &e){
+    cerr<<e.what()<<"\n";
+    return 1;
 }
