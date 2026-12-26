@@ -13,6 +13,9 @@ from fixed import fixed
 from legend import draw
 from placement import positions
 
+if not __debug__:
+    raise SystemExit("Run with Python assertions enabled (remove -O or PYTHONOPTIMIZE)")
+
 N = "velocity-flex-v2"
 work = Path("build")
 work.mkdir(exist_ok=True)
@@ -62,12 +65,13 @@ for name in sorted({v for p in design.values() for v in p["pins"].values() if v}
     b.Add(nets[name])
 
 nc = {}
-for n in ET.parse(work / "sch.xml").findall("nets/net"):
-    if n.get("name").startswith("unconnected-"):
-        node = n.find("node")
-        name = n.get("name").replace("/", "{slash}")
-        nc[node.get("ref"), node.get("pin")] = k.NETINFO_ITEM(b, name)
-        b.Add(nc[node.get("ref"), node.get("pin")])
+for net_element in ET.parse(work / "sch.xml").findall("nets/net"):
+    name = net_element.attrib["name"]
+    if name.startswith("unconnected-"):
+        (node,) = net_element.findall("node")
+        key = node.attrib["ref"], node.attrib["pin"]
+        nc[key] = k.NETINFO_ITEM(b, name.replace("/", "{slash}"))
+        b.Add(nc[key])
 pads = []
 for r, part in design.items():
     pos = positions[r]
@@ -114,8 +118,8 @@ for r, part in design.items():
         )
     assert seen == set(part["pins"]), (r, seen ^ set(part["pins"]))
 with open(work / "pads", "w") as out:
-    for a in pads:
-        print(*a, file=out)
+    for pad in pads:
+        print(*pad, file=out)
 
 
 def shape(pts, layer=k.Edge_Cuts, width=0.05):
@@ -257,9 +261,9 @@ for row in Path("tools/stitches.txt").read_text().splitlines():
     routes.append((n, int(z), *map(float, v)))
 
 expand(routes, fixed, pads)
-with open(work / "finished", "w") as file:
+with open(work / "finished", "w") as out:
     for a in routes:
-        print(*a, file=file)
+        print(*a, file=out)
         addroute(*a)
 
 draw(k, b, xy, vec, mm, shape, outline)

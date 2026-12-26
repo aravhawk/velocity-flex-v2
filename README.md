@@ -43,6 +43,8 @@ tools/render.sh
 
 The first command rewrites the schematic and layout from [design.json](design.json), [placement](tools/placement.py), [fixed routing](tools/fixed.py), [reviewed routes](tools/routes.txt) and [stitching](tools/stitches.txt). It exports plots only after ERC, netlist comparison and DRC pass. The final audit checks the generated coverlay, via and bend restrictions, BOM counts, placement and archive. Timestamps and KiCad UUIDs can change. Save manual edits separately before regeneration. Regeneration uses the dated [LCSC snapshot](tools/lcsc.csv) offline. Refresh prices and stock before buying.
 
+Run `python3 -m unittest discover` with the same KiCad setup and a C++20 compiler (`CXX`, default `c++`). The tests rebuild in a temporary copy and leave the project files untouched.
+
 The optional land generators are [lands.py](tools/lands.py) and [logger_footprints.py](tools/logger_footprints.py). Regenerating stock-derived lands requires KICAD9_FOOTPRINT_DIR. [models.py](tools/models.py) builds the custom package illustrations. The development [router](tools/router.cpp) reads pad groups from [prepare.py](tools/prepare.py) and writes candidate paths under build. The released routing includes manual corrections and stays separate.
 
 ## Licenses

@@ -35,7 +35,7 @@ with open("build/groups", "w") as f:
     for j, (name, *_) in enumerate(geo):
         if j in seen:
             continue
-        group = set()
+        group: set[tuple[int, int, int]] = set()
         stack = [j]
         grounded = False
         while stack:

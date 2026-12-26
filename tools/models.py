@@ -13,9 +13,7 @@ black = "232529"
 dark = "101319"
 grey = "44484a"
 tin = "b9bec2"
-plastic = "f1ede2"
 gold = "d59b37"
-red = "b22920"
 shapes = []
 
 

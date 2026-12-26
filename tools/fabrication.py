@@ -11,6 +11,9 @@ from reportlab.lib.colors import HexColor
 from reportlab.pdfgen.canvas import Canvas
 from shapely.geometry import box
 
+if not __debug__:
+    raise SystemExit("Run with Python assertions enabled (remove -O or PYTHONOPTIMIZE)")
+
 fab = Path("fab")
 with open("fab/BOM.csv") as src:
     lookup = {
